@@ -8,6 +8,7 @@ from textual.widgets import Label
 
 from connect4.core.board import BoardState
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
+from connect4.core.win import check_winner
 
 
 class BoardCell(Widget):
@@ -68,6 +69,7 @@ class Connect4App(App[None]):
     def __init__(self) -> None:
         super().__init__()
         self.state: BoardState = BoardState()
+        self._winner: Player | None = None
 
     def compose(self) -> ComposeResult:
         with Vertical(id="game-area"):
@@ -77,6 +79,9 @@ class Connect4App(App[None]):
 
     def action_drop(self, column: int) -> None:
         """Drop the current player's token into *column*."""
+        if self._winner is not None:
+            return
+        last_player = self.state.current_player
         if self.state.drop(column):
             cells = list(self.query(BoardCell))
             for row_idx in range(6):
@@ -84,4 +89,10 @@ class Connect4App(App[None]):
                     cells[row_idx * 7 + col_idx].set_owner(
                         self.state.grid[row_idx][col_idx]
                     )
-            self.query_one("#status-bar", Label).update(self.state.current_player.name)
+            if check_winner(self.state.grid, last_player):
+                self._winner = last_player
+                self.query_one("#status-bar", Label).update(f"{last_player.name} wins!")
+            else:
+                self.query_one("#status-bar", Label).update(
+                    self.state.current_player.name
+                )

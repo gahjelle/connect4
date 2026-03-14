@@ -1,7 +1,9 @@
 """Tests for the Connect 4 TUI app."""
 
+from collections.abc import Callable
 from pathlib import Path
 
+from textual.pilot import Pilot
 from textual.widgets import Label
 
 from connect4.app import Board, BoardCell, ColumnLabels, Connect4App
@@ -32,7 +34,7 @@ def test_css_file_uses_red_and_lightblue_for_players() -> None:
     assert "color: cornflowerblue;" in css
 
 
-def test_app_snapshot(snap_compare: object) -> None:
+def test_app_snapshot(snap_compare: Callable[..., bool]) -> None:
     assert snap_compare(Connect4App(), terminal_size=(120, 34))
 
 
@@ -91,6 +93,49 @@ async def test_status_bar_updates_after_valid_move() -> None:
         await pilot.press("1")
         label = app.query_one("#status-bar", Label)
         assert "Player B" in str(label.content)
+
+
+async def test_status_bar_shows_winner_after_winning_move() -> None:
+    # A wins horizontally in bottom row: cols 0-3
+    # Sequence: A→col0, B→col4, A→col1, B→col4, A→col2, B→col4, A→col3 (win)
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+        label = app.query_one("#status-bar", Label)
+        assert "Player A wins!" in str(label.content)
+
+
+async def test_column_keys_ignored_after_win() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+        # Capture board state after win
+        cells_before = [c.owner for c in app.query(BoardCell)]
+        # Press more keys — should be ignored
+        await pilot.press("1")
+        await pilot.press("2")
+        cells_after = [c.owner for c in app.query(BoardCell)]
+        assert cells_before == cells_after
+
+
+async def test_status_bar_winner_does_not_change_after_further_key_presses() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+        await pilot.press("1")
+        label = app.query_one("#status-bar", Label)
+        assert "Player A wins!" in str(label.content)
+
+
+def test_app_winner_snapshot(snap_compare: Callable[..., bool]) -> None:
+    async def run_to_win(pilot: Pilot[None]) -> None:
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+
+    assert snap_compare(Connect4App(), terminal_size=(120, 34), run_before=run_to_win)
 
 
 def test_board_cell_with_player_a_has_player_a_css_class() -> None:
