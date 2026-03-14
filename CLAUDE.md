@@ -10,13 +10,13 @@ A Connect 4 game playable against a friend or the computer. Built with Python us
 
 Use the following tools exclusively. Do not suggest or introduce alternatives.
 
-| Purpose                                      | Tool                                                                 |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| Dependency management & virtual environments | `uv`                                                                 |
-| Linting & formatting                         | `ruff`                                                               |
-| Type checking                                | `ty` (mandated even if rough edges exist — do not substitute `mypy`) |
-| Git hooks                                    | `prek` (built on pre-commit)                                         |
-| Unit testing                                 | `pytest`                                                             |
+| Purpose                                      | Tool                            |
+| -------------------------------------------- | ------------------------------- |
+| Dependency management & virtual environments | `uv`                            |
+| Linting & formatting                         | `ruff`                          |
+| Type checking                                | `ty` (do not substitute `mypy`) |
+| Git hooks                                    | `prek` (built on pre-commit)    |
+| Unit testing                                 | `pytest`                        |
 
 ## Testing
 
@@ -39,11 +39,61 @@ All public and private functions, methods, and class attributes **must** carry c
 
 Return types are required on every function, including those returning `None`.
 
+## Architecture
+
+This project follows the **Functional Core, Imperative Shell** pattern:
+
+- **Functional Core** (`src/connect4/core/`): Pure Python — no I/O, no side effects, no framework imports. Contains all game logic (board state, rules, win detection, AI). Fully unit-testable without a running event loop.
+- **Imperative Shell** (`src/connect4/app.py` and related Textual modules): Handles all I/O, rendering, and user interaction via Textual. Calls into the core and reacts to results. Kept as thin as possible.
+
+Never import Textual (or any I/O library) from the core. Never put game logic in the shell.
+
 ## Project Structure
 
 This project uses the **`src` layout**:
 
-- Library source code lives under `src/plugaroo/`
+- Library source code lives under `src/connect4/`
 - Tests live under `tests/` at the project root
+- Documentation: Place basic instructions in `README.md`. Additionally, include detailed instructions for the users in `DOCUMENTATION.md`
 
-Do not place source files at the project root or use a flat layout (`plugaroo/` at root).
+Do not place source files at the project root or use a flat layout (`connect4/` at root).
+
+## Third-party Documentation
+
+Use the Context7 MCP server to look up information for all third-party libraries. Don't guess how a library works, look it up with Context7.
+
+## Change Workflow
+
+All features and fixes follow the **openspec artifact workflow** coupled with a **feature branch workflow**. Each openspec change corresponds to exactly one git branch. Never commit directly to `main`.
+
+### Branch naming
+
+Branches are named `<type>/<change-name>`:
+
+| Type       | When to use                                 |
+| ---------- | ------------------------------------------- |
+| `feature/` | New user-facing capability                  |
+| `bugfix/`  | Fixes broken or incorrect behaviour         |
+| `docs/`    | Documentation only                          |
+| `chore/`   | Tooling, config, CI, refactor, dependencies |
+
+Infer the type from the change description using the priority order above. If the scope is genuinely ambiguous (e.g., a refactor that also adds capability), ask the human to choose.
+
+### Lifecycle
+
+**Starting a change** (`/opsx-new <name>`):
+1. Verify the current branch is `main`. If not, warn and confirm before proceeding.
+2. Infer branch type (or ask if ambiguous). Create branch: `git checkout -b <type>/<name>`
+3. Run the openspec new-change flow on the branch.
+
+**During the change**:
+- Commit openspec artifacts (proposal, specs, design, tasks) to the branch as they are created.
+- All implementation commits go to the branch. Do not implement without a completed `tasks.md`.
+
+**Finishing a change** (`/opsx-archive`):
+1. Run `/opsx-archive` on the branch (syncs specs, moves to archive).
+2. Commit the archive to the branch.
+3. Check out `main`: `git checkout main`
+4. Squash merge: `git merge --squash <type>/<name>`
+5. Commit with a message drafted from the proposal's **Why** and **What Changes** sections.
+6. Delete the branch: `git branch -D <type>/<name>` (squash merges are not recognised as merged by git, so `-D` is always required)
