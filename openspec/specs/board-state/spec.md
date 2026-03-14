@@ -1,0 +1,44 @@
+# Board State
+
+## Purpose
+
+The functional core representation of the Connect 4 board. Tracks cell ownership, enforces gravity when tokens are dropped, and manages which player's turn it is.
+
+## Requirements
+
+### Requirement: Board state tracks cell ownership
+The `BoardState` SHALL maintain a 7-column × 6-row grid recording which `Player` occupies each cell, or `None` if empty. The grid SHALL be initialised with all cells empty.
+
+#### Scenario: All cells empty on creation
+- **WHEN** a `BoardState` is created
+- **THEN** every cell in the 7×6 grid is `None`
+
+### Requirement: Dropping a token applies gravity
+`BoardState.drop(column)` SHALL place the current player's token in the lowest unoccupied row of the given column and return `True`. If the column is already full it SHALL return `False` and leave the state unchanged.
+
+#### Scenario: Token lands in lowest empty row
+- **WHEN** `drop(column)` is called on a column with empty cells
+- **THEN** the token is placed in the row with the highest index (bottom-most) that is still `None`
+
+#### Scenario: First token in column lands at the bottom
+- **WHEN** `drop(column)` is called on a completely empty column
+- **THEN** the token is placed in row 5 (the bottom row)
+
+#### Scenario: Second token stacks above the first
+- **WHEN** `drop(column)` is called twice on the same column
+- **THEN** the second token is placed in row 4, directly above the first
+
+#### Scenario: Full column is rejected
+- **WHEN** `drop(column)` is called on a column where all 6 rows are occupied
+- **THEN** the method returns `False` and no cell changes
+
+### Requirement: Current player switches after a successful move
+After a successful `drop()` call the `BoardState.current_player` SHALL switch to the other player. After a rejected drop (full column) `current_player` SHALL remain unchanged.
+
+#### Scenario: Player switches after valid move
+- **WHEN** `drop(column)` returns `True` and `current_player` was Player A
+- **THEN** `current_player` is now Player B
+
+#### Scenario: Player does not switch after full-column rejection
+- **WHEN** `drop(column)` returns `False`
+- **THEN** `current_player` is unchanged
