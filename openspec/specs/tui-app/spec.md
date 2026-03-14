@@ -36,15 +36,19 @@ The app SHALL bind keys `1` through `7` to drop the current player's token into 
 - **THEN** the board does not change and it remains the same player's turn
 
 ### Requirement: Board cells render the owning player's colour
-Each `BoardCell` SHALL display a visual distinction when owned by a player. Empty cells SHALL use a neutral colour; Player A cells and Player B cells SHALL each use a distinct colour.
+Each `BoardCell` SHALL display a visual distinction when owned by a player. Empty cells SHALL use a neutral colour; Player A cells SHALL use red and Player B cells SHALL use light-blue. Colour definitions SHALL reside in the external CSS file `connect4.tcss`, not in inline Python strings.
 
 #### Scenario: Empty cell has neutral appearance
 - **WHEN** a cell has no owner
 - **THEN** the cell does not carry a player CSS class
 
-#### Scenario: Owned cell shows player colour
-- **WHEN** a cell is owned by a player
-- **THEN** the cell carries the corresponding player CSS class (`player-a` or `player-b`)
+#### Scenario: Player A cell shows red
+- **WHEN** a cell is owned by Player A
+- **THEN** the cell carries the CSS class `player-a`, which applies a red foreground color
+
+#### Scenario: Player B cell shows light-blue
+- **WHEN** a cell is owned by Player B
+- **THEN** the cell carries the CSS class `player-b`, which applies a light-blue foreground color
 
 ### Requirement: Status bar shows current player
 The app SHALL display a status bar indicating whose turn it is. On launch the status bar SHALL show "Player A". The status bar SHALL update after every valid move to reflect the new current player.
@@ -56,6 +60,27 @@ The app SHALL display a status bar indicating whose turn it is. On launch the st
 #### Scenario: Status bar updates after a move
 - **WHEN** the current player makes a valid move
 - **THEN** the status bar switches to show the other player's name
+
+### Requirement: App styles are defined in an external CSS file
+All Textual CSS rules for the app SHALL be stored in `src/connect4/connect4.tcss`. The Python source files SHALL NOT contain `DEFAULT_CSS` strings with style rules.
+
+#### Scenario: No inline DEFAULT_CSS in app source
+- **WHEN** reading `app.py`
+- **THEN** no `DEFAULT_CSS` class attribute with style content is present on `Connect4App`, `Board`, or `BoardCell`
+
+### Requirement: Board is centered horizontally on screen
+The board (including column labels) SHALL be centered horizontally within the terminal window at all supported terminal widths.
+
+#### Scenario: Board appears in horizontal center
+- **WHEN** the app is running in a terminal wider than the board
+- **THEN** the board widget is horizontally centered on screen
+
+### Requirement: Board cells are wider than the minimum
+Each board cell SHALL have a width of at least 7 characters to make the disk token visually larger than the default single-character rendering.
+
+#### Scenario: Cell width is at least 7
+- **WHEN** the app is running
+- **THEN** each `BoardCell` renders with a width of 7 or more characters
 
 ### Requirement: User can quit the app
 The user SHALL be able to quit the application by pressing `q`. The app SHALL also exit on `Ctrl+C`.

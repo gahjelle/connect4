@@ -2,6 +2,7 @@
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.containers import Horizontal, Vertical
 from textual.widget import Widget
 from textual.widgets import Label
 
@@ -11,15 +12,6 @@ from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
 class BoardCell(Widget):
     """A single cell on the Connect 4 board."""
-
-    DEFAULT_CSS = """
-    BoardCell {
-        width: 5;
-        height: 3;
-        content-align: center middle;
-        background: $surface;
-    }
-    """
 
     def __init__(self) -> None:
         super().__init__()
@@ -34,12 +26,8 @@ class BoardCell(Widget):
         elif owner == PLAYER_B:
             self.add_class("player-b")
 
-    def render(
-        self,
-    ) -> (
-        str
-    ):  # pragma: no cover — Textual rendering callback, not invoked in headless tests
-        return "●"
+    def render(self) -> str:
+        return "⬤"
 
 
 class Board(Widget):
@@ -48,22 +36,23 @@ class Board(Widget):
     COLUMNS: int = 7
     ROWS: int = 6
 
-    DEFAULT_CSS = """
-    Board {
-        layout: grid;
-        grid-size: 7 6;
-        width: 35;
-        height: 18;
-    }
-    """
-
     def compose(self) -> ComposeResult:
         for _ in range(self.COLUMNS * self.ROWS):
             yield BoardCell()
 
 
+class ColumnLabels(Horizontal):
+    """A row of column-number labels (1–7) above the board."""
+
+    def compose(self) -> ComposeResult:
+        for col in range(1, 8):
+            yield Label(str(col))
+
+
 class Connect4App(App[None]):
     """The main Connect 4 Textual application."""
+
+    CSS_PATH = "connect4.tcss"
 
     BINDINGS = [
         Binding("q", "quit", "Quit"),
@@ -76,29 +65,14 @@ class Connect4App(App[None]):
         Binding("7", "drop(6)", "Column 7", show=False),
     ]
 
-    DEFAULT_CSS = """
-    Connect4App {
-        align: center middle;
-    }
-    #status-bar {
-        width: 100%;
-        content-align: center middle;
-        height: 1;
-    }
-    .player-a {
-        color: $error;
-    }
-    .player-b {
-        color: $warning;
-    }
-    """
-
     def __init__(self) -> None:
         super().__init__()
         self.state: BoardState = BoardState()
 
     def compose(self) -> ComposeResult:
-        yield Board()
+        with Vertical(id="game-area"):
+            yield ColumnLabels()
+            yield Board()
         yield Label(PLAYER_A.name, id="status-bar")
 
     def action_drop(self, column: int) -> None:

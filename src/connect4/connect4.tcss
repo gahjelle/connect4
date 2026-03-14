@@ -1,0 +1,47 @@
+Screen {
+    align: center middle;
+}
+
+#status-bar {
+    dock: bottom;
+    width: 100%;
+    content-align: center middle;
+    height: 1;
+}
+
+Board {
+    layout: grid;
+    grid-size: 7 6;
+    width: 49;
+    height: 18;
+}
+
+BoardCell {
+    width: 7;
+    height: 3;
+    content-align: center middle;
+    background: $surface;
+}
+
+.player-a {
+    color: red;
+}
+
+.player-b {
+    color: cornflowerblue;
+}
+
+#game-area {
+    width: 49;
+    height: 19;
+}
+
+ColumnLabels {
+    width: 49;
+    height: 1;
+}
+
+ColumnLabels Label {
+    width: 7;
+    content-align: center middle;
+}

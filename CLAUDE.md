@@ -18,6 +18,8 @@ Use the following tools exclusively. Do not suggest or introduce alternatives.
 | Git hooks                                    | `prek` (built on pre-commit)    |
 | Unit testing                                 | `pytest`                        |
 
+Always use `uv run ...` when calling these tools. E.g. `uv run pytest` and not `python -m pytest`.
+
 ## Testing
 
 This project follows **strict Test-Driven Development (TDD)**. Tests MUST be written before implementation code for every feature and bug fix — no exceptions. Write a failing `pytest` test first, then write the minimum implementation to make it pass.
@@ -27,6 +29,14 @@ The project enforces **100% test coverage**. Any code intentionally excluded fro
 Coverage is measured with **`pytest-cov`**. Run tests with coverage via `pytest --cov`.
 
 Do not use `unittest`. Use `pytest` exclusively.
+
+### Snapshot Tests
+
+The Textual TUI is covered by visual snapshot tests using **`pytest-textual-snapshot`**. Snapshots are stored as SVG files under `tests/__snapshots__/` and must be committed to version control.
+
+- Any change to the TUI's visual output (layout, colors, characters) will cause snapshot tests to fail.
+- After an intentional visual change, regenerate the baseline: `uv run pytest --snapshot-update`
+- Always run the full suite after updating snapshots to confirm only the expected tests changed.
 
 ## Type Hints
 
@@ -60,7 +70,7 @@ Do not place source files at the project root or use a flat layout (`connect4/` 
 
 ## Third-party Documentation
 
-Use the Context7 MCP server to look up information for all third-party libraries. Don't guess how a library works, look it up with Context7.
+Use the Context7 MCP server to look up information for all third-party libraries. Never guess how a library works, always look it up with Context7.
 
 ## Change Workflow
 
