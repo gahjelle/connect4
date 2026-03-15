@@ -2,7 +2,7 @@
 
 from typing import Protocol, runtime_checkable
 
-from connect4.core.board import BoardState, COLUMNS, ROWS
+from connect4.core.board import BoardState, COLUMNS, Grid, ROWS
 from connect4.core.game_logic import check_winner
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
@@ -20,7 +20,7 @@ class AutoPlayer(Protocol):
 
 def valid_columns(state: BoardState) -> list[int]:
     """Return 0-based indices of columns that have at least one empty cell."""
-    return [col for col in range(COLUMNS) if state.grid[0][col] is None]
+    return [col for col in range(COLUMNS) if state.grid[0, col] is None]
 
 
 def opponent(player: Player) -> Player:
@@ -28,14 +28,14 @@ def opponent(player: Player) -> Player:
     return PLAYER_B if player == PLAYER_A else PLAYER_A
 
 
-def would_win(grid: list[list[Player | None]], player: Player, column: int) -> bool:
+def would_win(grid: Grid, player: Player, column: int) -> bool:
     """Return True if dropping *player*'s token into *column* wins the game.
 
     Operates on a copy of the grid without mutating any BoardState.
     """
-    copy = [row[:] for row in grid]
+    copy = grid.copy()
     for row in range(ROWS - 1, -1, -1):
-        if copy[row][column] is None:
-            copy[row][column] = player
+        if copy[(row, column)] is None:
+            copy[(row, column)] = player
             return check_winner(copy, player)
     return False  # pragma: no cover — only called on valid (non-full) columns

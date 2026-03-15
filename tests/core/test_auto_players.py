@@ -106,9 +106,9 @@ def test_blocker_blocks_horizontal_win() -> None:
     state = BoardState()
     # Place PLAYER_A tokens at columns 0, 1, 2 (all land at row 5)
     # Use PLAYER_B tokens in between to keep current_player on PLAYER_B when we test
-    state.grid[5][0] = PLAYER_A
-    state.grid[5][1] = PLAYER_A
-    state.grid[5][2] = PLAYER_A
+    state.grid[5, 0] = PLAYER_A
+    state.grid[5, 1] = PLAYER_A
+    state.grid[5, 2] = PLAYER_A
     # column 3 is empty — blocking it prevents a win for PLAYER_A
     state.current_player = PLAYER_B
     col = BlockerPlayer().choose_column(state)
@@ -118,9 +118,9 @@ def test_blocker_blocks_horizontal_win() -> None:
 def test_blocker_blocks_vertical_win() -> None:
     """Opponent (PLAYER_A) has 3 stacked in column 4 — blocker must play column 4."""
     state = BoardState()
-    state.grid[5][4] = PLAYER_A
-    state.grid[4][4] = PLAYER_A
-    state.grid[3][4] = PLAYER_A
+    state.grid[5, 4] = PLAYER_A
+    state.grid[4, 4] = PLAYER_A
+    state.grid[3, 4] = PLAYER_A
     state.current_player = PLAYER_B
     col = BlockerPlayer().choose_column(state)
     assert col == 4
@@ -136,11 +136,11 @@ def test_blocker_falls_back_to_random_when_no_threat() -> None:
 def test_blocker_does_not_mutate_state() -> None:
     """BlockerPlayer must not mutate the live BoardState."""
     state = BoardState()
-    state.grid[5][0] = PLAYER_A
-    state.grid[5][1] = PLAYER_A
-    state.grid[5][2] = PLAYER_A
+    state.grid[5, 0] = PLAYER_A
+    state.grid[5, 1] = PLAYER_A
+    state.grid[5, 2] = PLAYER_A
     state.current_player = PLAYER_B
-    grid_before = [row[:] for row in state.grid]
+    grid_before = dict(state.grid)
     current_player_before = state.current_player
     BlockerPlayer().choose_column(state)
     assert state.grid == grid_before
@@ -213,7 +213,7 @@ def test_mirror_player_falls_back_when_mirror_column_full() -> None:
     state.last_move = 1  # mirror is column 5
     # Fill column 5
     for row in range(6):
-        state.grid[row][5] = state.current_player
+        state.grid[row, 5] = state.current_player
     col = MirrorPlayer().choose_column(state)
     assert col in valid_columns(state)
 
@@ -286,9 +286,9 @@ def test_minimax_player_wins_immediately() -> None:
     """MinimaxPlayer (PLAYER_B) has 3 in a row — must play the winning column."""
     state = BoardState()
     # Place PLAYER_B tokens at columns 0, 1, 2 at the bottom row
-    state.grid[5][0] = PLAYER_B
-    state.grid[5][1] = PLAYER_B
-    state.grid[5][2] = PLAYER_B
+    state.grid[5, 0] = PLAYER_B
+    state.grid[5, 1] = PLAYER_B
+    state.grid[5, 2] = PLAYER_B
     state.current_player = PLAYER_B
     col = MinimaxPlayer().choose_column(state)
     assert col == 3
@@ -297,9 +297,9 @@ def test_minimax_player_wins_immediately() -> None:
 def test_minimax_player_blocks_horizontal_threat() -> None:
     """Opponent (PLAYER_A) has 3 in a row — MinimaxPlayer (PLAYER_B) must block."""
     state = BoardState()
-    state.grid[5][0] = PLAYER_A
-    state.grid[5][1] = PLAYER_A
-    state.grid[5][2] = PLAYER_A
+    state.grid[5, 0] = PLAYER_A
+    state.grid[5, 1] = PLAYER_A
+    state.grid[5, 2] = PLAYER_A
     state.current_player = PLAYER_B
     col = MinimaxPlayer().choose_column(state)
     assert col == 3
@@ -308,9 +308,9 @@ def test_minimax_player_blocks_horizontal_threat() -> None:
 def test_minimax_player_blocks_vertical_threat() -> None:
     """Opponent (PLAYER_A) has 3 stacked in column 4 — MinimaxPlayer must block."""
     state = BoardState()
-    state.grid[5][4] = PLAYER_A
-    state.grid[4][4] = PLAYER_A
-    state.grid[3][4] = PLAYER_A
+    state.grid[5, 4] = PLAYER_A
+    state.grid[4, 4] = PLAYER_A
+    state.grid[3, 4] = PLAYER_A
     state.current_player = PLAYER_B
     col = MinimaxPlayer().choose_column(state)
     assert col == 4
@@ -319,11 +319,11 @@ def test_minimax_player_blocks_vertical_threat() -> None:
 def test_minimax_player_does_not_mutate_state() -> None:
     """MinimaxPlayer must not mutate the live BoardState."""
     state = BoardState()
-    state.grid[5][0] = PLAYER_A
-    state.grid[5][1] = PLAYER_A
-    state.grid[5][2] = PLAYER_A
+    state.grid[5, 0] = PLAYER_A
+    state.grid[5, 1] = PLAYER_A
+    state.grid[5, 2] = PLAYER_A
     state.current_player = PLAYER_B
-    grid_before = [row[:] for row in state.grid]
+    grid_before = dict(state.grid)
     current_player_before = state.current_player
     last_move_before = state.last_move
     MinimaxPlayer().choose_column(state)

@@ -113,7 +113,7 @@ class Connect4App(App[None]):
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):
                 cells[row_idx * COLUMNS + col_idx].set_owner(
-                    self.state.grid[row_idx][col_idx]
+                    self.state.grid[row_idx, col_idx]
                 )
         self._update_last_played_highlight()
         if check_winner(self.state.grid, last_player):

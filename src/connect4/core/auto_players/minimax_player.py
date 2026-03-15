@@ -8,8 +8,11 @@ from connect4.core.players import Player
 # Search depth — 5 half-moves ahead balances strength vs. response time
 _DEPTH = 5
 
+# Sentinel used as ±infinity for alpha-beta initialisation; larger than any reachable score
+_INF = 100_000
+
 # Heuristic window scores
-_WIN_SCORE = 6_000  # exceeds max heuristic score (69 windows × 80 = 5 520 after negation)
+_WIN_SCORE = 10_000
 _THREE_OPEN = 50
 _TWO_OPEN = 10
 _THREE_OPP = -80
@@ -21,16 +24,13 @@ _CENTRE_BONUS = 3
 # Centre-outward column order for better alpha-beta pruning
 _COLUMN_ORDER = sorted(range(COLUMNS), key=lambda c: abs(c - _CENTRE_COL))
 
-# Sentinel used as ±infinity for alpha-beta initialisation; larger than any reachable score
-_INF = _WIN_SCORE + _DEPTH + 1
-
 
 def _drop_copy(grid: Grid, player: Player, column: int) -> Grid:
-    """Return a deep copy of *grid* with *player*'s token dropped into *column*."""
-    copy = [row[:] for row in grid]
+    """Return a copy of *grid* with *player*'s token dropped into *column*."""
+    copy = grid.copy()
     for row in range(ROWS - 1, -1, -1):
-        if copy[row][column] is None:
-            copy[row][column] = player
+        if copy[(row, column)] is None:
+            copy[(row, column)] = player
             break
     return copy
 
@@ -57,31 +57,31 @@ def _evaluate(grid: Grid, player: Player) -> int:
 
     # Centre-column positional bonus
     for row in range(ROWS):
-        if grid[row][_CENTRE_COL] == player:
+        if grid[row, _CENTRE_COL] == player:
             score += _CENTRE_BONUS
 
     # Horizontal windows
     for row in range(ROWS):
         for col in range(COLUMNS - 3):
-            window = [grid[row][col + i] for i in range(4)]
+            window = [grid[row, col + i] for i in range(4)]
             score += _score_window(window, player)
 
     # Vertical windows
     for col in range(COLUMNS):
         for row in range(ROWS - 3):
-            window = [grid[row + i][col] for i in range(4)]
+            window = [grid[row + i, col] for i in range(4)]
             score += _score_window(window, player)
 
     # Diagonal ↘
     for row in range(ROWS - 3):
         for col in range(COLUMNS - 3):
-            window = [grid[row + i][col + i] for i in range(4)]
+            window = [grid[row + i, col + i] for i in range(4)]
             score += _score_window(window, player)
 
     # Diagonal ↗
     for row in range(3, ROWS):
         for col in range(COLUMNS - 3):
-            window = [grid[row - i][col + i] for i in range(4)]
+            window = [grid[row - i, col + i] for i in range(4)]
             score += _score_window(window, player)
 
     return score
@@ -100,7 +100,7 @@ def _minimax(grid: Grid, current: Player, depth: int, alpha: int, beta: int) -> 
         return _evaluate(grid, current)
 
     best = -_INF
-    for col in [c for c in _COLUMN_ORDER if grid[0][c] is None]:
+    for col in [c for c in _COLUMN_ORDER if grid[0, c] is None]:
         child = _drop_copy(grid, current, col)
         val = -_minimax(child, opp, depth - 1, -beta, -alpha)
         best = max(best, val)
@@ -123,7 +123,7 @@ class MinimaxPlayer:
         """Return the best column according to depth-limited minimax search."""
         me = state.current_player
         opp = opponent(me)
-        valid = [c for c in _COLUMN_ORDER if state.grid[0][c] is None]
+        valid = [c for c in _COLUMN_ORDER if state.grid[0, c] is None]
         best_col = valid[0]
         best_score = -_INF
 

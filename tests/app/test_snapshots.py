@@ -5,6 +5,7 @@ from collections.abc import Callable
 from textual.pilot import Pilot
 
 from connect4.app import BoardCell, Connect4App
+from connect4.core.board import COLUMNS, ROWS
 from connect4.core.players import PLAYER_B
 from tests.app.test_win_draw import _draw_grid
 
@@ -42,13 +43,13 @@ def test_app_draw_snapshot(snap_compare: Callable[..., bool]) -> None:
         app = pilot.app
         assert isinstance(app, Connect4App)
         grid = _draw_grid()
-        grid[0][3] = None
+        grid[0, 3] = None
         app.state.grid = grid
         app.state.current_player = PLAYER_B
         cells = list(app.query(BoardCell))
-        for row_idx in range(6):
-            for col_idx in range(7):
-                cells[row_idx * 7 + col_idx].set_owner(grid[row_idx][col_idx])
+        for row_idx in range(ROWS):
+            for col_idx in range(COLUMNS):
+                cells[row_idx * COLUMNS + col_idx].set_owner(grid[row_idx, col_idx])
         await pilot.press("4")
 
     assert snap_compare(Connect4App(), terminal_size=(120, 34), run_before=run_to_draw)
