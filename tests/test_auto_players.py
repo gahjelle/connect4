@@ -175,5 +175,82 @@ def test_player_types_blocker_maps_to_blocker_player_class() -> None:
     assert PLAYER_TYPES[BlockerPlayer.default_name] is BlockerPlayer
 
 
-def test_player_types_has_exactly_three_entries() -> None:
-    assert len(PLAYER_TYPES) == 3
+def test_player_types_has_exactly_four_entries() -> None:
+    assert len(PLAYER_TYPES) == 4
+
+
+# ---------------------------------------------------------------------------
+# MirrorPlayer
+# ---------------------------------------------------------------------------
+
+
+def test_mirror_player_mirrors_last_move_when_valid() -> None:
+    """Opponent last played column 2 → mirror is column 4 (COLUMNS-1-2=4)."""
+    from connect4.core.auto_players import MirrorPlayer
+
+    state = BoardState()
+    state.last_move = 2  # simulate opponent played col 2
+    col = MirrorPlayer().choose_column(state)
+    assert col == 4
+
+
+def test_mirror_player_centre_mirrors_to_itself() -> None:
+    """Centre column 3 mirrors to 3."""
+    from connect4.core.auto_players import MirrorPlayer
+
+    state = BoardState()
+    state.last_move = 3
+    col = MirrorPlayer().choose_column(state)
+    assert col == 3
+
+
+def test_mirror_player_falls_back_when_mirror_column_full() -> None:
+    """Mirror column is full → fall back to any valid column."""
+    from connect4.core.auto_players import MirrorPlayer
+
+    state = BoardState()
+    state.last_move = 1  # mirror is column 5
+    # Fill column 5
+    for row in range(6):
+        state.grid[row][5] = state.current_player
+    col = MirrorPlayer().choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_mirror_player_falls_back_when_no_prior_move() -> None:
+    """last_move is None (first move) → fall back to any valid column."""
+    from connect4.core.auto_players import MirrorPlayer
+
+    state = BoardState()
+    assert state.last_move is None
+    col = MirrorPlayer().choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_mirror_player_default_name() -> None:
+    from connect4.core.auto_players import MirrorPlayer
+
+    assert MirrorPlayer.default_name == "Computer (Mirror)"
+
+
+def test_mirror_player_satisfies_auto_player_protocol() -> None:
+    from connect4.core.auto_players import MirrorPlayer
+
+    assert isinstance(MirrorPlayer(), AutoPlayer)
+
+
+# ---------------------------------------------------------------------------
+# PLAYER_TYPES registry — MirrorPlayer entries
+# ---------------------------------------------------------------------------
+
+
+def test_player_types_contains_mirror() -> None:
+    from connect4.core.auto_players import MirrorPlayer
+
+    assert MirrorPlayer.default_name in PLAYER_TYPES
+
+
+def test_player_types_mirror_maps_to_mirror_player_class() -> None:
+    from connect4.core.auto_players import MirrorPlayer
+
+    assert PLAYER_TYPES[MirrorPlayer.default_name] is MirrorPlayer

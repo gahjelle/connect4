@@ -14,7 +14,7 @@ The `BoardState` SHALL maintain a 7-column × 6-row grid recording which `Player
 - **THEN** every cell in the 7×6 grid is `None`
 
 ### Requirement: Dropping a token applies gravity
-`BoardState.drop(column)` SHALL place the current player's token in the lowest unoccupied row of the given column and return `True`. If the column is already full it SHALL return `False` and leave the state unchanged.
+`BoardState.drop(column)` SHALL place the current player's token in the lowest unoccupied row of the given column, record `column` in `state.last_move`, and return `True`. If the column is already full it SHALL return `False` and leave the state unchanged (including `last_move`).
 
 #### Scenario: Token lands in lowest empty row
 - **WHEN** `drop(column)` is called on a column with empty cells
@@ -32,6 +32,14 @@ The `BoardState` SHALL maintain a 7-column × 6-row grid recording which `Player
 - **WHEN** `drop(column)` is called on a column where all 6 rows are occupied
 - **THEN** the method returns `False` and no cell changes
 
+#### Scenario: last_move is updated after a successful drop
+- **WHEN** `drop(column)` returns `True`
+- **THEN** `state.last_move` equals `column`
+
+#### Scenario: last_move is not changed after a rejected drop
+- **WHEN** `drop(column)` returns `False`
+- **THEN** `state.last_move` is unchanged
+
 ### Requirement: Current player switches after a successful move
 After a successful `drop()` call the `BoardState.current_player` SHALL switch to the other player. After a rejected drop (full column) `current_player` SHALL remain unchanged.
 
@@ -42,3 +50,14 @@ After a successful `drop()` call the `BoardState.current_player` SHALL switch to
 #### Scenario: Player does not switch after full-column rejection
 - **WHEN** `drop(column)` returns `False`
 - **THEN** `current_player` is unchanged
+
+### Requirement: BoardState records the last successfully played column
+`BoardState` SHALL expose a `last_move: int | None` field. It SHALL default to `None` on creation and be updated to the column index on every successful `drop()` call.
+
+#### Scenario: last_move is None on fresh board
+- **WHEN** a `BoardState` is created
+- **THEN** `state.last_move` is `None`
+
+#### Scenario: last_move reflects the most recent column
+- **WHEN** `drop(3)` is called and succeeds
+- **THEN** `state.last_move` is `3`

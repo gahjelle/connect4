@@ -16,6 +16,7 @@ class BoardState:
         default_factory=lambda: [[None] * COLUMNS for _ in range(ROWS)]
     )
     current_player: Player = field(default_factory=lambda: PLAYER_A)
+    last_move: int | None = None
 
     def drop(self, column: int) -> bool:
         """Drop the current player's token into *column* (0-based).
@@ -30,5 +31,6 @@ class BoardState:
                 self.current_player = (
                     PLAYER_B if self.current_player == PLAYER_A else PLAYER_A
                 )
+                self.last_move = column
                 return True
         return False

@@ -65,8 +65,24 @@ class BlockerPlayer:
         return random.choice(valid_columns(state))
 
 
+class MirrorPlayer:
+    """Auto-player that mirrors the opponent's last column across the board's centre."""
+
+    default_name: str = "Computer (Mirror)"
+
+    def choose_column(self, state: BoardState) -> int:
+        """Return the mirror of the opponent's last column, or fall back to random."""
+        valid = valid_columns(state)
+        if state.last_move is not None:
+            mirror = COLUMNS - 1 - state.last_move
+            if mirror in valid:
+                return mirror
+        return random.choice(valid)
+
+
 PLAYER_TYPES: dict[str, type[AutoPlayer] | None] = {
     "Human": None,
     RandomPlayer.default_name: RandomPlayer,
     BlockerPlayer.default_name: BlockerPlayer,
+    MirrorPlayer.default_name: MirrorPlayer,
 }

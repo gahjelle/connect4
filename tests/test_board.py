@@ -73,3 +73,23 @@ def test_drop_current_player_unchanged_after_rejected() -> None:
     player_before = state.current_player
     state.drop(0)
     assert state.current_player == player_before
+
+
+def test_last_move_is_none_on_fresh_board() -> None:
+    state = BoardState()
+    assert state.last_move is None
+
+
+def test_last_move_equals_column_after_successful_drop() -> None:
+    state = BoardState()
+    state.drop(3)
+    assert state.last_move == 3
+
+
+def test_last_move_unchanged_after_rejected_drop() -> None:
+    state = BoardState()
+    for _ in range(6):
+        state.drop(0)
+    last_move_before = state.last_move
+    state.drop(0)
+    assert state.last_move == last_move_before
