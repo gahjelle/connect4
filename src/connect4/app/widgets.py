@@ -5,6 +5,7 @@ from textual.containers import Horizontal
 from textual.widget import Widget
 from textual.widgets import Label
 
+from connect4.core.board import COLUMNS, ROWS
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
 
@@ -31,11 +32,8 @@ class BoardCell(Widget):
 class Board(Widget):
     """The 7×6 Connect 4 board."""
 
-    COLUMNS: int = 7
-    ROWS: int = 6
-
     def compose(self) -> ComposeResult:
-        for _ in range(self.COLUMNS * self.ROWS):
+        for _ in range(COLUMNS * ROWS):
             yield BoardCell()
 
 
@@ -43,5 +41,5 @@ class ColumnLabels(Horizontal):
     """A row of column-number labels (1–7) above the board."""
 
     def compose(self) -> ComposeResult:
-        for col in range(1, 8):
+        for col in range(1, COLUMNS + 1):
             yield Label(str(col))

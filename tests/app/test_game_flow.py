@@ -118,3 +118,20 @@ async def test_custom_name_preserved_when_type_changes() -> None:
         select_a.value = RandomPlayer.default_name
         await pilot.pause()
         assert name_input.value == "HAL 9000"
+
+
+async def test_drop_into_full_column_does_not_change_board() -> None:
+    """Dropping into a full column is silently ignored — board state unchanged."""
+    from connect4.core.players import PLAYER_A, PLAYER_B
+
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        # Fill column 0 directly in state (alternating players — no 4-in-a-row)
+        for row, player in enumerate([PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]):
+            app.state.grid[row][0] = player
+        # Take snapshot; drop into the full column; board must be unchanged
+        cells_before = [cell.owner for cell in app.query(BoardCell)]
+        await pilot.press("1")
+        cells_after = [cell.owner for cell in app.query(BoardCell)]
+        assert cells_before == cells_after

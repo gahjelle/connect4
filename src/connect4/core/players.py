@@ -10,5 +10,5 @@ class Player:
     name: str
 
 
-PLAYER_A: Player = Player(name="Player A")
-PLAYER_B: Player = Player(name="Player B")
+PLAYER_A = Player(name="Player A")
+PLAYER_B = Player(name="Player B")

@@ -12,6 +12,20 @@ TCSS_PATH = (
 )
 
 
+def test_player_name_returns_player_a_name() -> None:
+    app = Connect4App()
+    app._player_a_name = "Alice"
+    app._player_b_name = "Bob"
+    assert app._player_name(PLAYER_A) == "Alice"
+
+
+def test_player_name_returns_player_b_name() -> None:
+    app = Connect4App()
+    app._player_a_name = "Alice"
+    app._player_b_name = "Bob"
+    assert app._player_name(PLAYER_B) == "Bob"
+
+
 def test_no_inline_default_css_on_app_classes() -> None:
     """Styles must live in connect4.tcss, not in DEFAULT_CSS on each class."""
     assert "DEFAULT_CSS" not in Connect4App.__dict__

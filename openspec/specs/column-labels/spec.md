@@ -7,7 +7,7 @@ Renders a row of column numbers (1–7) directly above the board so players can 
 ## Requirements
 
 ### Requirement: Column labels display numbers 1–7 above the board
-The app SHALL render a row of seven labels numbered 1 through 7 directly above the board, one label per column, each horizontally aligned with its corresponding column.
+The app SHALL render a row of seven labels numbered 1 through 7 directly above the board, one label per column, each horizontally aligned with its corresponding column. The `ColumnLabels` widget SHALL derive the label range from `COLUMNS` imported from `connect4.core.board` rather than using a hardcoded literal.
 
 #### Scenario: Labels are visible on launch
 - **WHEN** the app is running

@@ -1,7 +1,17 @@
 """Tests for BoardState core logic."""
 
+import connect4.core.board as board_module
 from connect4.core.board import BoardState
 from connect4.core.players import PLAYER_A, PLAYER_B
+
+
+def test_grid_type_alias_is_importable() -> None:
+    assert hasattr(board_module, "Grid")
+
+
+def test_current_player_defaults_to_player_a() -> None:
+    state = BoardState()
+    assert state.current_player == PLAYER_A
 
 
 def test_board_all_cells_none_on_creation() -> None:

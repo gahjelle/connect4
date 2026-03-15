@@ -6,12 +6,11 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Input, Label, Select
 
-from connect4.core.auto_players import AutoPlayer, PLAYER_TYPES
+from connect4.core.auto_players import PLAYER_TYPES
+from connect4.app.player_info import PlayerInfo
 
 
-class NameEntryScreen(
-    Screen[tuple[str, type[AutoPlayer] | None, str, type[AutoPlayer] | None]]
-):
+class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
     """Screen for entering player names and types before the game starts."""
 
     BINDINGS = [
@@ -41,31 +40,44 @@ class NameEntryScreen(
     def on_mount(self) -> None:
         self.query_one("#name-a", Input).focus()
 
+    def _apply_select_change(
+        self,
+        input_id: str,
+        last_auto_name: str,
+        new_value: str,
+        fallback_name: str,
+    ) -> str:
+        """Auto-fill *input_id* if its current value matches *last_auto_name*; return the new last-auto name."""
+        input_widget = self.query_one(input_id, Input)
+        if input_widget.value == last_auto_name:
+            cls = PLAYER_TYPES[new_value]
+            new_name = cls.default_name if cls is not None else fallback_name
+            input_widget.value = new_name
+            return new_name
+        return last_auto_name
+
     def on_select_changed(self, event: Select.Changed) -> None:
         """Auto-fill the name input when the player type changes."""
         if event.select.id == "select-a":
-            input_widget = self.query_one("#name-a", Input)
-            last_auto = self._last_auto_name_a
-            if input_widget.value == last_auto:
-                cls = PLAYER_TYPES[str(event.value)]
-                new_name = cls.default_name if cls is not None else "Player A"
-                input_widget.value = new_name
-                self._last_auto_name_a = new_name
+            self._last_auto_name_a = self._apply_select_change(
+                "#name-a", self._last_auto_name_a, str(event.value), "Player A"
+            )
         elif event.select.id == "select-b":
-            input_widget = self.query_one("#name-b", Input)
-            last_auto = self._last_auto_name_b
-            if input_widget.value == last_auto:
-                cls = PLAYER_TYPES[str(event.value)]
-                new_name = cls.default_name if cls is not None else "Player B"
-                input_widget.value = new_name
-                self._last_auto_name_b = new_name
+            self._last_auto_name_b = self._apply_select_change(
+                "#name-b", self._last_auto_name_b, str(event.value), "Player B"
+            )
 
     def _confirm(self) -> None:
         name_a = self.query_one("#name-a", Input).value.strip() or "Player A"
         name_b = self.query_one("#name-b", Input).value.strip() or "Player B"
         type_a = PLAYER_TYPES[str(self.query_one("#select-a", Select).value)]
         type_b = PLAYER_TYPES[str(self.query_one("#select-b", Select).value)]
-        self.dismiss((name_a, type_a, name_b, type_b))
+        self.dismiss(
+            (
+                PlayerInfo(name=name_a, auto_type=type_a),
+                PlayerInfo(name=name_b, auto_type=type_b),
+            )
+        )
 
     def action_confirm(
         self,

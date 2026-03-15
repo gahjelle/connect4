@@ -4,18 +4,18 @@ from dataclasses import dataclass, field
 
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
-ROWS: int = 6
-COLUMNS: int = 7
+ROWS = 6
+COLUMNS = 7
+
+type Grid = list[list[Player | None]]
 
 
 @dataclass
 class BoardState:
     """Mutable game board tracking cell ownership and the current player."""
 
-    grid: list[list[Player | None]] = field(
-        default_factory=lambda: [[None] * COLUMNS for _ in range(ROWS)]
-    )
-    current_player: Player = field(default_factory=lambda: PLAYER_A)
+    grid: Grid = field(default_factory=lambda: [[None] * COLUMNS for _ in range(ROWS)])
+    current_player: Player = PLAYER_A
     last_move: int | None = None
 
     def drop(self, column: int) -> bool:

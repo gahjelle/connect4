@@ -7,11 +7,12 @@ from textual.timer import Timer
 from textual.widgets import Label
 
 from connect4.core.auto_players import AutoPlayer
-from connect4.core.board import BoardState
+from connect4.core.board import COLUMNS, ROWS, BoardState
 from connect4.core.game_logic import check_winner, is_draw
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
-from connect4.app.widgets import Board, BoardCell, ColumnLabels
+from connect4.app.player_info import PlayerInfo
 from connect4.app.screens import NameEntryScreen
+from connect4.app.widgets import Board, BoardCell, ColumnLabels
 
 
 class Connect4App(App[None]):
@@ -51,20 +52,24 @@ class Connect4App(App[None]):
         yield Label(self._player_a_name, id="status-bar")
 
     def on_mount(self) -> None:
-        def _receive_names(
-            config: tuple[str, type[AutoPlayer] | None, str, type[AutoPlayer] | None]
-            | None,
-        ) -> None:
-            if config is not None:
-                name_a, auto_cls_a, name_b, auto_cls_b = config
-                self._player_a_name = name_a
-                self._player_b_name = name_b
-                self._auto_player_a = auto_cls_a() if auto_cls_a is not None else None
-                self._auto_player_b = auto_cls_b() if auto_cls_b is not None else None
-                self.query_one("#status-bar", Label).update(self._player_a_name)
-                self._maybe_schedule_auto_move()
+        def _receive_names(config: tuple[PlayerInfo, PlayerInfo]) -> None:
+            player_a, player_b = config
+            self._player_a_name = player_a.name
+            self._player_b_name = player_b.name
+            self._auto_player_a = (
+                player_a.auto_type() if player_a.auto_type is not None else None
+            )
+            self._auto_player_b = (
+                player_b.auto_type() if player_b.auto_type is not None else None
+            )
+            self.query_one("#status-bar", Label).update(self._player_a_name)
+            self._maybe_schedule_auto_move()
 
-        self.push_screen(NameEntryScreen(), _receive_names)
+        self.push_screen(NameEntryScreen(), _receive_names)  # type: ignore[no-matching-overload]
+
+    def _player_name(self, player: Player) -> str:
+        """Return the display name for *player*."""
+        return self._player_a_name if player == PLAYER_A else self._player_b_name
 
     def _maybe_schedule_auto_move(self) -> None:
         """Schedule an auto-player move if the current player is an auto-player."""
@@ -102,33 +107,28 @@ class Connect4App(App[None]):
         if self._auto_move_pending:
             return
         last_player = self.state.current_player
-        if self.state.drop(column):
-            cells = list(self.query(BoardCell))
-            for row_idx in range(6):
-                for col_idx in range(7):
-                    cells[row_idx * 7 + col_idx].set_owner(
-                        self.state.grid[row_idx][col_idx]
-                    )
-            self._update_last_played_highlight()
-            if check_winner(self.state.grid, last_player):
-                self._winner = last_player
-                winner_name = (
-                    self._player_a_name
-                    if last_player == PLAYER_A
-                    else self._player_b_name
+        if not self.state.drop(column):
+            return
+        cells = list(self.query(BoardCell))
+        for row_idx in range(ROWS):
+            for col_idx in range(COLUMNS):
+                cells[row_idx * COLUMNS + col_idx].set_owner(
+                    self.state.grid[row_idx][col_idx]
                 )
-                self.query_one("#status-bar", Label).update(f"{winner_name} wins!")
-            elif is_draw(self.state.grid):
-                self._is_draw = True
-                self.query_one("#status-bar", Label).update("Draw!")
-            else:
-                current_name = (
-                    self._player_a_name
-                    if self.state.current_player == PLAYER_A
-                    else self._player_b_name
-                )
-                self.query_one("#status-bar", Label).update(current_name)
-                self._maybe_schedule_auto_move()
+        self._update_last_played_highlight()
+        if check_winner(self.state.grid, last_player):
+            self._winner = last_player
+            self.query_one("#status-bar", Label).update(
+                f"{self._player_name(last_player)} wins!"
+            )
+        elif is_draw(self.state.grid):
+            self._is_draw = True
+            self.query_one("#status-bar", Label).update("Draw!")
+        else:
+            self.query_one("#status-bar", Label).update(
+                self._player_name(self.state.current_player)
+            )
+            self._maybe_schedule_auto_move()
 
     def action_new_game(self) -> None:
         """Reset board and start a fresh game."""
