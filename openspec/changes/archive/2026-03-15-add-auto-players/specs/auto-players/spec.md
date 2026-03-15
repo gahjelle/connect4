@@ -1,0 +1,67 @@
+## ADDED Requirements
+
+### Requirement: AutoPlayer Protocol defines the strategy interface
+The system SHALL define a `@runtime_checkable` Protocol named `AutoPlayer` in `connect4.core.auto_players`. It SHALL declare one method `choose_column(self, state: BoardState) -> int` and one class attribute `default_name: str`. Any class that implements these is structurally compatible with `AutoPlayer`.
+
+#### Scenario: Protocol is runtime-checkable
+- **WHEN** an instance of `RandomPlayer` or `BlockerPlayer` is tested with `isinstance(instance, AutoPlayer)`
+- **THEN** the result is `True`
+
+### Requirement: valid_columns returns non-full column indices
+The module SHALL expose a pure function `valid_columns(state: BoardState) -> list[int]` that returns the 0-based indices of all columns that have at least one empty cell (i.e., the top cell is `None`).
+
+#### Scenario: All columns valid on empty board
+- **WHEN** `valid_columns` is called on a fresh `BoardState`
+- **THEN** it returns `[0, 1, 2, 3, 4, 5, 6]`
+
+#### Scenario: Full column is excluded
+- **WHEN** column 3 is full and `valid_columns` is called
+- **THEN** `3` is not in the returned list
+
+#### Scenario: Empty list when board is full
+- **WHEN** all columns are full and `valid_columns` is called
+- **THEN** it returns `[]`
+
+### Requirement: RandomPlayer chooses a random valid column
+`RandomPlayer` SHALL implement `AutoPlayer`. Its `choose_column` SHALL return a uniformly random element from `valid_columns(state)`. Its `default_name` class attribute SHALL be `"Computer (Random)"`.
+
+#### Scenario: Returns a valid column
+- **WHEN** `RandomPlayer().choose_column(state)` is called on a non-full board
+- **THEN** the returned integer is in `valid_columns(state)`
+
+#### Scenario: default_name is correct
+- **WHEN** `RandomPlayer.default_name` is read
+- **THEN** it equals `"Computer (Random)"`
+
+### Requirement: BlockerPlayer blocks an imminent opponent win
+`BlockerPlayer` SHALL implement `AutoPlayer`. Its `default_name` SHALL be `"Computer (Blocker)"`. Its `choose_column` SHALL:
+1. Identify the opponent as the player who is NOT `state.current_player`.
+2. For each valid column (left to right), simulate a drop for the opponent into that column on a copy of the grid (without mutating `state`).
+3. If that speculative drop would give the opponent four-in-a-row, return that column index immediately (blocking the win).
+4. If no blocking move is found, fall back to `RandomPlayer` behaviour.
+
+#### Scenario: Blocks opponent one move from winning
+- **WHEN** the opponent has three in a row with one open end and `BlockerPlayer().choose_column(state)` is called
+- **THEN** the returned column is the blocking column
+
+#### Scenario: Falls back to random when no immediate threat
+- **WHEN** no opponent has three-in-a-row with an open end and `BlockerPlayer().choose_column(state)` is called
+- **THEN** the returned column is in `valid_columns(state)`
+
+#### Scenario: default_name is correct
+- **WHEN** `BlockerPlayer.default_name` is read
+- **THEN** it equals `"Computer (Blocker)"`
+
+### Requirement: PLAYER_TYPES registry maps labels to implementation classes
+The module SHALL expose `PLAYER_TYPES: dict[str, type[AutoPlayer] | None]` with exactly three entries:
+- `"Human"` → `None`
+- `RandomPlayer.default_name` → `RandomPlayer`
+- `BlockerPlayer.default_name` → `BlockerPlayer`
+
+#### Scenario: Registry contains Human, Random, Blocker
+- **WHEN** `PLAYER_TYPES` is inspected
+- **THEN** it contains keys `"Human"`, `"Computer (Random)"`, and `"Computer (Blocker)"`
+
+#### Scenario: Human maps to None
+- **WHEN** `PLAYER_TYPES["Human"]` is read
+- **THEN** the value is `None`

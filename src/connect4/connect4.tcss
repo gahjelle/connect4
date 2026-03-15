@@ -3,7 +3,7 @@ Screen {
 }
 
 #name-entry {
-    width: 50;
+    width: 60;
     height: auto;
     padding: 1 2;
     border: round $primary;

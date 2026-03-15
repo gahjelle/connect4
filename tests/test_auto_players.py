@@ -1,0 +1,179 @@
+"""Tests for auto-player strategies — pure core logic."""
+
+from connect4.core.auto_players import (
+    AutoPlayer,
+    BlockerPlayer,
+    PLAYER_TYPES,
+    RandomPlayer,
+    valid_columns,
+)
+from connect4.core.board import BoardState, COLUMNS, ROWS
+from connect4.core.players import PLAYER_A, PLAYER_B
+
+
+# ---------------------------------------------------------------------------
+# valid_columns
+# ---------------------------------------------------------------------------
+
+
+def test_valid_columns_returns_all_on_empty_board() -> None:
+    state = BoardState()
+    assert valid_columns(state) == list(range(COLUMNS))
+
+
+def test_valid_columns_excludes_full_column() -> None:
+    state = BoardState()
+    for _ in range(ROWS):
+        state.drop(3)
+        # keep flipping back so we can fill the column with alternating players
+    # column 3 is now full
+    assert 3 not in valid_columns(state)
+
+
+def test_valid_columns_returns_empty_when_board_full() -> None:
+    state = BoardState()
+    for col in range(COLUMNS):
+        for _ in range(ROWS):
+            state.drop(col)
+    assert valid_columns(state) == []
+
+
+def test_valid_columns_returns_list_of_ints() -> None:
+    state = BoardState()
+    result = valid_columns(state)
+    assert isinstance(result, list)
+    assert all(isinstance(c, int) for c in result)
+
+
+# ---------------------------------------------------------------------------
+# RandomPlayer
+# ---------------------------------------------------------------------------
+
+
+def test_random_player_default_name() -> None:
+    assert RandomPlayer.default_name == "Computer (Random)"
+
+
+def test_random_player_returns_valid_column() -> None:
+    state = BoardState()
+    player = RandomPlayer()
+    col = player.choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_random_player_returns_int() -> None:
+    state = BoardState()
+    col = RandomPlayer().choose_column(state)
+    assert isinstance(col, int)
+
+
+def test_random_player_satisfies_auto_player_protocol() -> None:
+    assert isinstance(RandomPlayer(), AutoPlayer)
+
+
+def test_random_player_returns_valid_column_on_partial_board() -> None:
+    state = BoardState()
+    # fill column 0 completely
+    for _ in range(ROWS):
+        state.drop(0)
+    col = RandomPlayer().choose_column(state)
+    assert col != 0
+    assert col in valid_columns(state)
+
+
+# ---------------------------------------------------------------------------
+# BlockerPlayer
+# ---------------------------------------------------------------------------
+
+
+def test_blocker_player_default_name() -> None:
+    assert BlockerPlayer.default_name == "Computer (Blocker)"
+
+
+def test_blocker_player_satisfies_auto_player_protocol() -> None:
+    assert isinstance(BlockerPlayer(), AutoPlayer)
+
+
+def test_blocker_player_returns_valid_column() -> None:
+    state = BoardState()
+    col = BlockerPlayer().choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_blocker_blocks_horizontal_win() -> None:
+    """Opponent (PLAYER_A) has 3 in a row horizontally — blocker must fill col 3."""
+    state = BoardState()
+    # Place PLAYER_A tokens at columns 0, 1, 2 (all land at row 5)
+    # Use PLAYER_B tokens in between to keep current_player on PLAYER_B when we test
+    state.grid[5][0] = PLAYER_A
+    state.grid[5][1] = PLAYER_A
+    state.grid[5][2] = PLAYER_A
+    # column 3 is empty — blocking it prevents a win for PLAYER_A
+    state.current_player = PLAYER_B
+    col = BlockerPlayer().choose_column(state)
+    assert col == 3
+
+
+def test_blocker_blocks_vertical_win() -> None:
+    """Opponent (PLAYER_A) has 3 stacked in column 4 — blocker must play column 4."""
+    state = BoardState()
+    state.grid[5][4] = PLAYER_A
+    state.grid[4][4] = PLAYER_A
+    state.grid[3][4] = PLAYER_A
+    state.current_player = PLAYER_B
+    col = BlockerPlayer().choose_column(state)
+    assert col == 4
+
+
+def test_blocker_falls_back_to_random_when_no_threat() -> None:
+    state = BoardState()
+    # No threat — just check result is valid
+    col = BlockerPlayer().choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_blocker_does_not_mutate_state() -> None:
+    """BlockerPlayer must not mutate the live BoardState."""
+    state = BoardState()
+    state.grid[5][0] = PLAYER_A
+    state.grid[5][1] = PLAYER_A
+    state.grid[5][2] = PLAYER_A
+    state.current_player = PLAYER_B
+    grid_before = [row[:] for row in state.grid]
+    current_player_before = state.current_player
+    BlockerPlayer().choose_column(state)
+    assert state.grid == grid_before
+    assert state.current_player == current_player_before
+
+
+# ---------------------------------------------------------------------------
+# PLAYER_TYPES registry
+# ---------------------------------------------------------------------------
+
+
+def test_player_types_contains_human() -> None:
+    assert "Human" in PLAYER_TYPES
+
+
+def test_player_types_contains_random() -> None:
+    assert RandomPlayer.default_name in PLAYER_TYPES
+
+
+def test_player_types_contains_blocker() -> None:
+    assert BlockerPlayer.default_name in PLAYER_TYPES
+
+
+def test_player_types_human_maps_to_none() -> None:
+    assert PLAYER_TYPES["Human"] is None
+
+
+def test_player_types_random_maps_to_random_player_class() -> None:
+    assert PLAYER_TYPES[RandomPlayer.default_name] is RandomPlayer
+
+
+def test_player_types_blocker_maps_to_blocker_player_class() -> None:
+    assert PLAYER_TYPES[BlockerPlayer.default_name] is BlockerPlayer
+
+
+def test_player_types_has_exactly_three_entries() -> None:
+    assert len(PLAYER_TYPES) == 3

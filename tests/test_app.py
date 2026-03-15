@@ -4,9 +4,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from textual.pilot import Pilot
-from textual.widgets import Label
+from textual.widgets import Label, Select
 
 from connect4.app import Board, BoardCell, ColumnLabels, Connect4App
+from connect4.core.auto_players import RandomPlayer
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
 
@@ -70,7 +71,7 @@ def test_app_snapshot(snap_compare: Callable[..., bool]) -> None:
 
 async def test_confirm_button_click_dismisses_name_entry_screen() -> None:
     app = Connect4App()
-    async with app.run_test() as pilot:
+    async with app.run_test(size=(120, 40)) as pilot:
         await pilot.click("#confirm-btn")
         await pilot.press("1")
         label = app.query_one("#status-bar", Label)
@@ -302,3 +303,158 @@ def test_app_draw_snapshot(snap_compare: Callable[..., bool]) -> None:
         await pilot.press("4")
 
     assert snap_compare(Connect4App(), terminal_size=(120, 34), run_before=run_to_draw)
+
+
+# ── Name-entry screen: player type selectors ──────────────────────────────────
+
+
+async def test_name_entry_screen_has_two_select_widgets() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        selects = list(app.screen.query(Select))
+        assert len(selects) == 2
+
+
+async def test_name_entry_selects_default_to_human() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        select_a = app.screen.query_one("#select-a", Select)
+        select_b = app.screen.query_one("#select-b", Select)
+        assert select_a.value == "Human"
+        assert select_b.value == "Human"
+
+
+async def test_selecting_auto_player_type_fills_default_name() -> None:
+    """Changing Select to an auto-player type auto-fills the name Input."""
+    from textual.widgets import Input
+
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        screen = app.screen
+        select_a = screen.query_one("#select-a", Select)
+        select_a.value = RandomPlayer.default_name
+        await pilot.pause()
+        name_input = screen.query_one("#name-a", Input)
+        assert name_input.value == RandomPlayer.default_name
+
+
+async def test_custom_name_preserved_when_type_changes() -> None:
+    """Manually entered name is kept even when player type Select changes."""
+    from textual.widgets import Input
+
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        screen = app.screen
+        name_input = screen.query_one("#name-a", Input)
+        name_input.value = "HAL 9000"
+        await pilot.pause()
+        select_a = screen.query_one("#select-a", Select)
+        select_a.value = RandomPlayer.default_name
+        await pilot.pause()
+        assert name_input.value == "HAL 9000"
+
+
+# ── Auto-player triggering ────────────────────────────────────────────────────
+
+
+async def test_auto_player_fires_after_human_move() -> None:
+    """Player B configured as RandomPlayer should place a token after human's move."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_b = RandomPlayer()
+        await pilot.press("1")
+        await pilot.pause(1.0)
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        assert len(occupied) == 2
+
+
+async def test_auto_player_does_not_fire_when_human_configured() -> None:
+    """With no auto-player, only one token should be placed per key press."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        await pilot.press("1")
+        await pilot.pause(1.0)
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        assert len(occupied) == 1
+
+
+async def test_key_press_ignored_while_auto_move_pending() -> None:
+    """Human key press while auto-player timer is pending should be ignored."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_b = RandomPlayer()
+        await pilot.press("1")  # human A plays; auto B timer scheduled
+        # Immediately press another key — should be blocked by _auto_move_pending
+        await pilot.press("2")
+        await pilot.pause(1.0)  # let auto-player fire
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        # Only 2 tokens: human A's col 1 + auto B's choice (not a 3rd from col 2)
+        assert len(occupied) == 2
+
+
+async def test_computer_vs_computer_places_multiple_tokens() -> None:
+    """Both players as RandomPlayer should place tokens automatically."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_a = RandomPlayer()
+        app._auto_player_b = RandomPlayer()
+        await pilot.press("n")  # new game triggers _maybe_schedule_auto_move for A
+        await pilot.pause(2.0)  # enough time for ~3-4 moves at 0.5s each
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        assert len(occupied) >= 3
+
+
+async def test_new_game_preserves_auto_player_config() -> None:
+    """After new game, auto-player B should still fire when human A plays."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_b = RandomPlayer()
+        await pilot.press("n")  # new game
+        await pilot.press("1")  # human A plays
+        await pilot.pause(1.0)
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        assert len(occupied) == 2
+
+
+async def test_new_game_cancels_in_flight_timer() -> None:
+    """Pressing n while an auto-player timer is pending must not fire a stale move."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_b = RandomPlayer()
+        await pilot.press("1")  # human A plays; auto B timer starts
+        await pilot.press("n")  # new game before timer fires
+        # After new game, board should be empty — stale timer must not have played
+        await pilot.pause(1.0)
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        # Only auto B (if player A is human) may have played its first scheduled move
+        # The stale timer from before new-game must NOT add an extra token
+        assert len(occupied) <= 1
+
+
+async def test_auto_player_a_fires_on_new_game() -> None:
+    """If player A is an auto-player, the first move fires after new game."""
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        app._auto_player_a = RandomPlayer()
+        await pilot.press("n")  # new game → should schedule auto A
+        await pilot.pause(1.0)
+        cells = list(app.query(BoardCell))
+        occupied = [c for c in cells if c.owner is not None]
+        assert len(occupied) >= 1
