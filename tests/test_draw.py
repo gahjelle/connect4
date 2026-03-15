@@ -6,15 +6,15 @@ from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
 def _full_board() -> list[list[Player | None]]:
     """Return a 6×7 board with every cell occupied (no winner pattern)."""
-    # Alternate tokens in a non-winning checkerboard-style fill
-    # Row 0: A B A B A B A
-    # Row 1: B A B A B A B
+    # Fill in column pairs, alternating each row — max run length 2 in all directions
+    # Row 0: A A B B A A B
+    # Row 1: B B A A B B A
     # ... etc.
     grid: list[list[Player | None]] = []
     for row in range(6):
         cells: list[Player | None] = []
         for col in range(7):
-            cells.append(PLAYER_A if (row + col) % 2 == 0 else PLAYER_B)
+            cells.append(PLAYER_A if (col // 2 + row) % 2 == 0 else PLAYER_B)
         grid.append(cells)
     return grid
 
