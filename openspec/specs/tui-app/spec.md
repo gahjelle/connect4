@@ -74,7 +74,7 @@ The app SHALL display a status bar indicating whose turn it is. On launch (after
 - **THEN** the status bar displays "Draw!"
 
 ### Requirement: Pressing n starts a new game at any time
-The app SHALL bind the `n` key to a "new game" action. When pressed — regardless of game state — the board SHALL be reset to its initial empty state and the status bar SHALL show the first player's name. Player names are not affected.
+The app SHALL bind the `n` key to a "new game" action. When pressed — regardless of game state — the board SHALL be reset to its initial empty state, the last-column highlight SHALL be cleared, and the status bar SHALL show the first player's name. Player names are not affected.
 
 #### Scenario: New game resets board mid-game
 - **WHEN** the user presses `n` during an active game
@@ -87,6 +87,10 @@ The app SHALL bind the `n` key to a "new game" action. When pressed — regardle
 #### Scenario: New game resets board after a draw
 - **WHEN** the user presses `n` after a draw has been announced
 - **THEN** all cells return to empty and the status bar shows the first player's name
+
+#### Scenario: New game clears the last-column highlight
+- **WHEN** the user presses `n` after at least one move has been made
+- **THEN** no column label carries the `last-played` CSS class
 
 ### Requirement: Status bar shows draw message when the board is full with no winner
 After a move that fills the last empty cell without creating a winning four-in-a-row, the app SHALL display "Draw!" in the status bar. Column key presses SHALL be silently ignored in this state, the same as after a win.

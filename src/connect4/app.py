@@ -197,6 +197,15 @@ class Connect4App(App[None]):
         self._auto_move_pending = False
         self.action_drop(auto.choose_column(self.state))
 
+    def _update_last_played_highlight(self) -> None:
+        """Apply the last-played CSS class to the column label matching state.last_move."""
+        labels = list(self.query(ColumnLabels).first().query(Label))
+        for idx, label in enumerate(labels):
+            if self.state.last_move == idx:
+                label.add_class("last-played")
+            else:
+                label.remove_class("last-played")
+
     def action_drop(self, column: int) -> None:
         """Drop the current player's token into *column*."""
         if self._winner is not None or self._is_draw:
@@ -211,6 +220,7 @@ class Connect4App(App[None]):
                     cells[row_idx * 7 + col_idx].set_owner(
                         self.state.grid[row_idx][col_idx]
                     )
+            self._update_last_played_highlight()
             if check_winner(self.state.grid, last_player):
                 self._winner = last_player
                 winner_name = (
@@ -243,5 +253,6 @@ class Connect4App(App[None]):
         cells = list(self.query(BoardCell))
         for cell in cells:
             cell.set_owner(None)
+        self._update_last_played_highlight()
         self.query_one("#status-bar", Label).update(self._player_a_name)
         self._maybe_schedule_auto_move()

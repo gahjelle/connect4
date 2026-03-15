@@ -86,3 +86,31 @@ async def test_board_has_42_cells() -> None:
         await pilot.press("enter")
         cells = app.query(BoardCell)
         assert len(cells) == 42
+
+
+async def test_no_column_label_has_last_played_class_on_fresh_board() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        labels = list(app.query(ColumnLabels).first().query(Label))
+        assert all("last-played" not in label.classes for label in labels)
+
+
+async def test_drop_applies_last_played_class_to_correct_label() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        await pilot.press("3")  # column index 2
+        labels = list(app.query(ColumnLabels).first().query(Label))
+        assert "last-played" in labels[2].classes
+        assert all("last-played" not in labels[i].classes for i in range(7) if i != 2)
+
+
+async def test_new_game_clears_last_played_class() -> None:
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        await pilot.press("4")  # make a move
+        await pilot.press("n")  # new game
+        labels = list(app.query(ColumnLabels).first().query(Label))
+        assert all("last-played" not in label.classes for label in labels)

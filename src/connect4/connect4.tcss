@@ -67,3 +67,8 @@ ColumnLabels Label {
     width: 7;
     content-align: center middle;
 }
+
+.last-played {
+    background: $accent;
+    color: $text;
+}
