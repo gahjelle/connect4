@@ -7,14 +7,14 @@ Defines the AutoPlayer protocol and built-in computer-controlled player implemen
 ## Requirements
 
 ### Requirement: AutoPlayer Protocol defines the strategy interface
-The system SHALL define a `@runtime_checkable` Protocol named `AutoPlayer` in `connect4.core.auto_players`. It SHALL declare one method `choose_column(self, state: BoardState) -> int` and one class attribute `default_name: str`. Any class that implements these is structurally compatible with `AutoPlayer`.
+The system SHALL define a `@runtime_checkable` Protocol named `AutoPlayer` in `connect4.core.auto_players` (the package `__init__.py` or an internal `protocol` module re-exported from it). It SHALL declare one method `choose_column(self, state: BoardState) -> int` and one class attribute `default_name: str`. Any class that implements these is structurally compatible with `AutoPlayer`.
 
 #### Scenario: Protocol is runtime-checkable
 - **WHEN** an instance of `RandomPlayer` or `BlockerPlayer` is tested with `isinstance(instance, AutoPlayer)`
 - **THEN** the result is `True`
 
 ### Requirement: valid_columns returns non-full column indices
-The module SHALL expose a pure function `valid_columns(state: BoardState) -> list[int]` that returns the 0-based indices of all columns that have at least one empty cell (i.e., the top cell is `None`).
+The package SHALL expose a pure function `valid_columns(state: BoardState) -> list[int]` importable from `connect4.core.auto_players`. It SHALL return the 0-based indices of all columns that have at least one empty cell (i.e., the top cell is `None`).
 
 #### Scenario: All columns valid on empty board
 - **WHEN** `valid_columns` is called on a fresh `BoardState`
@@ -29,7 +29,7 @@ The module SHALL expose a pure function `valid_columns(state: BoardState) -> lis
 - **THEN** it returns `[]`
 
 ### Requirement: RandomPlayer chooses a random valid column
-`RandomPlayer` SHALL implement `AutoPlayer`. Its `choose_column` SHALL return a uniformly random element from `valid_columns(state)`. Its `default_name` class attribute SHALL be `"Computer (Random)"`.
+`RandomPlayer` SHALL implement `AutoPlayer` and be importable from `connect4.core.auto_players`. Its `choose_column` SHALL return a uniformly random element from `valid_columns(state)`. Its `default_name` class attribute SHALL be `"Computer (Random)"`.
 
 #### Scenario: Returns a valid column
 - **WHEN** `RandomPlayer().choose_column(state)` is called on a non-full board
@@ -40,7 +40,7 @@ The module SHALL expose a pure function `valid_columns(state: BoardState) -> lis
 - **THEN** it equals `"Computer (Random)"`
 
 ### Requirement: BlockerPlayer blocks an imminent opponent win
-`BlockerPlayer` SHALL implement `AutoPlayer`. Its `default_name` SHALL be `"Computer (Blocker)"`. Its `choose_column` SHALL:
+`BlockerPlayer` SHALL implement `AutoPlayer` and be importable from `connect4.core.auto_players`. Its `default_name` SHALL be `"Computer (Blocker)"`. Its `choose_column` SHALL:
 1. Identify the opponent as the player who is NOT `state.current_player`.
 2. For each valid column (left to right), simulate a drop for the opponent into that column on a copy of the grid (without mutating `state`).
 3. If that speculative drop would give the opponent four-in-a-row, return that column index immediately (blocking the win).
@@ -59,7 +59,7 @@ The module SHALL expose a pure function `valid_columns(state: BoardState) -> lis
 - **THEN** it equals `"Computer (Blocker)"`
 
 ### Requirement: PLAYER_TYPES registry maps labels to implementation classes
-The module SHALL expose `PLAYER_TYPES: dict[str, type[AutoPlayer] | None]` with exactly four entries:
+The package SHALL expose `PLAYER_TYPES: dict[str, type[AutoPlayer] | None]` importable from `connect4.core.auto_players`, with exactly four entries:
 - `"Human"` → `None`
 - `RandomPlayer.default_name` → `RandomPlayer`
 - `BlockerPlayer.default_name` → `BlockerPlayer`
@@ -78,7 +78,7 @@ The module SHALL expose `PLAYER_TYPES: dict[str, type[AutoPlayer] | None]` with 
 - **THEN** the value is `MirrorPlayer`
 
 ### Requirement: MirrorPlayer mirrors opponent's last column
-`MirrorPlayer` SHALL implement `AutoPlayer`. Its `default_name` class attribute SHALL be `"Computer (Mirror)"`. Its `choose_column` SHALL:
+`MirrorPlayer` SHALL implement `AutoPlayer` and be importable from `connect4.core.auto_players`. Its `default_name` class attribute SHALL be `"Computer (Mirror)"`. Its `choose_column` SHALL:
 1. Read `state.last_move` to obtain the column the opponent just played (0-based).
 2. Compute the mirror column as `COLUMNS - 1 - last_move`.
 3. If the mirror column is in `valid_columns(state)`, return it.

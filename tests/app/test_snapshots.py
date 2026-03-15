@@ -6,7 +6,7 @@ from textual.pilot import Pilot
 
 from connect4.app import BoardCell, Connect4App
 from connect4.core.players import PLAYER_B
-from tests.test_win_draw import _draw_grid
+from tests.app.test_win_draw import _draw_grid
 
 
 def test_name_entry_screen_snapshot(snap_compare: Callable[..., bool]) -> None:

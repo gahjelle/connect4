@@ -7,7 +7,9 @@ from connect4.core.players import PLAYER_A, PLAYER_B
 from textual.widgets import Label
 
 
-TCSS_PATH = Path(__file__).parent.parent / "src" / "connect4" / "connect4.tcss"
+TCSS_PATH = (
+    Path(__file__).parent.parent.parent / "src" / "connect4" / "app" / "connect4.tcss"
+)
 
 
 def test_no_inline_default_css_on_app_classes() -> None:
