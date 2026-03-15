@@ -3,10 +3,12 @@
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
+from textual.screen import Screen
 from textual.widget import Widget
-from textual.widgets import Label
+from textual.widgets import Button, Input, Label
 
 from connect4.core.board import BoardState
+from connect4.core.draw import is_draw
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 from connect4.core.win import check_winner
 
@@ -50,6 +52,43 @@ class ColumnLabels(Horizontal):
             yield Label(str(col))
 
 
+class NameEntryScreen(Screen[tuple[str, str]]):
+    """Screen for entering player names before the game starts."""
+
+    BINDINGS = [
+        Binding("enter", "confirm", "Start Game", show=True),
+    ]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="name-entry"):
+            yield Label("Connect 4 — Enter Player Names", id="name-entry-title")
+            yield Label("Player 1 name:")
+            yield Input(value="Player A", id="name-a")
+            yield Label("Player 2 name:")
+            yield Input(value="Player B", id="name-b")
+            yield Button("Start Game", variant="primary", id="confirm-btn")
+
+    def on_mount(self) -> None:
+        self.query_one("#name-a", Input).focus()
+
+    def _confirm(self) -> None:
+        name_a = self.query_one("#name-a", Input).value.strip() or "Player A"
+        name_b = self.query_one("#name-b", Input).value.strip() or "Player B"
+        self.dismiss((name_a, name_b))
+
+    def action_confirm(
+        self,
+    ) -> None:  # pragma: no cover — Enter is always consumed by Input or Button before reaching this binding
+        self._confirm()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        self._confirm()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "confirm-btn":
+            self._confirm()
+
+
 class Connect4App(App[None]):
     """The main Connect 4 Textual application."""
 
@@ -57,6 +96,7 @@ class Connect4App(App[None]):
 
     BINDINGS = [
         Binding("q", "quit", "Quit"),
+        Binding("n", "new_game", "New Game"),
         Binding("1", "drop(0)", "Column 1", show=False),
         Binding("2", "drop(1)", "Column 2", show=False),
         Binding("3", "drop(2)", "Column 3", show=False),
@@ -70,16 +110,27 @@ class Connect4App(App[None]):
         super().__init__()
         self.state: BoardState = BoardState()
         self._winner: Player | None = None
+        self._is_draw: bool = False
+        self._player_a_name: str = PLAYER_A.name
+        self._player_b_name: str = PLAYER_B.name
 
     def compose(self) -> ComposeResult:
         with Vertical(id="game-area"):
             yield ColumnLabels()
             yield Board()
-        yield Label(PLAYER_A.name, id="status-bar")
+        yield Label(self._player_a_name, id="status-bar")
+
+    def on_mount(self) -> None:
+        def _receive_names(names: tuple[str, str] | None) -> None:
+            if names is not None:
+                self._player_a_name, self._player_b_name = names
+                self.query_one("#status-bar", Label).update(self._player_a_name)
+
+        self.push_screen(NameEntryScreen(), _receive_names)
 
     def action_drop(self, column: int) -> None:
         """Drop the current player's token into *column*."""
-        if self._winner is not None:
+        if self._winner is not None or self._is_draw:
             return
         last_player = self.state.current_player
         if self.state.drop(column):
@@ -91,8 +142,29 @@ class Connect4App(App[None]):
                     )
             if check_winner(self.state.grid, last_player):
                 self._winner = last_player
-                self.query_one("#status-bar", Label).update(f"{last_player.name} wins!")
-            else:
-                self.query_one("#status-bar", Label).update(
-                    self.state.current_player.name
+                winner_name = (
+                    self._player_a_name
+                    if last_player == PLAYER_A
+                    else self._player_b_name
                 )
+                self.query_one("#status-bar", Label).update(f"{winner_name} wins!")
+            elif is_draw(self.state.grid):
+                self._is_draw = True
+                self.query_one("#status-bar", Label).update("Draw!")
+            else:
+                current_name = (
+                    self._player_a_name
+                    if self.state.current_player == PLAYER_A
+                    else self._player_b_name
+                )
+                self.query_one("#status-bar", Label).update(current_name)
+
+    def action_new_game(self) -> None:
+        """Reset board and start a fresh game."""
+        self.state = BoardState()
+        self._winner = None
+        self._is_draw = False
+        cells = list(self.query(BoardCell))
+        for cell in cells:
+            cell.set_owner(None)
+        self.query_one("#status-bar", Label).update(self._player_a_name)

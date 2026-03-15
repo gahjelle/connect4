@@ -37,6 +37,7 @@ The Textual TUI is covered by visual snapshot tests using **`pytest-textual-snap
 - Any change to the TUI's visual output (layout, colors, characters) will cause snapshot tests to fail.
 - After an intentional visual change, regenerate the baseline: `uv run pytest --snapshot-update`
 - Always run the full suite after updating snapshots to confirm only the expected tests changed.
+- After every snapshot generate/regenerate, copy all `.raw` files from `tests/__snapshots__/` to `tests/__snapshots-preview__/` with a `.svg` extension so they can be previewed in a browser. The raw files are SVG content despite their extension. Example one-liner: `for f in tests/__snapshots__/**/*.raw; do cp "$f" "tests/__snapshots-preview__/$(basename "${f%.raw}.svg")"; done`
 
 ## Type Hints
 
