@@ -129,6 +129,7 @@ class Connect4App(App[None]):
     """The main Connect 4 Textual application."""
 
     CSS_PATH = "connect4.tcss"
+    auto_move_delay: float = 0.5
 
     BINDINGS = [
         Binding("q", "quit", "Quit"),
@@ -188,7 +189,7 @@ class Connect4App(App[None]):
         if auto is not None:
             self._auto_move_pending = True
             self._auto_move_timer = self.set_timer(
-                0.5, lambda a=auto: self._fire_auto_move(a)
+                self.auto_move_delay, lambda a=auto: self._fire_auto_move(a)
             )
 
     def _fire_auto_move(self, auto: AutoPlayer) -> None:
