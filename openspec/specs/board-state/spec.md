@@ -57,7 +57,3 @@ After a successful `drop()` call the `BoardState.current_player` SHALL switch to
 #### Scenario: last_move is None on fresh board
 - **WHEN** a `BoardState` is created
 - **THEN** `state.last_move` is `None`
-
-#### Scenario: last_move reflects the most recent column
-- **WHEN** `drop(3)` is called and succeeds
-- **THEN** `state.last_move` is `3`

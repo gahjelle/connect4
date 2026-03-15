@@ -69,10 +69,6 @@ The app SHALL display a status bar indicating whose turn it is. On launch (after
 - **WHEN** the current player's move completes four in a row
 - **THEN** the status bar displays "<Player Name> wins!"
 
-#### Scenario: Status bar shows draw after the board fills
-- **WHEN** the last empty cell is filled and no player has won
-- **THEN** the status bar displays "Draw!"
-
 ### Requirement: Pressing n starts a new game at any time
 The app SHALL bind the `n` key to a "new game" action. When pressed — regardless of game state — the board SHALL be reset to its initial empty state, the last-column highlight SHALL be cleared, and the status bar SHALL show the first player's name. Player names are not affected.
 
@@ -94,10 +90,6 @@ The app SHALL bind the `n` key to a "new game" action. When pressed — regardle
 
 ### Requirement: Status bar shows draw message when the board is full with no winner
 After a move that fills the last empty cell without creating a winning four-in-a-row, the app SHALL display "Draw!" in the status bar. Column key presses SHALL be silently ignored in this state, the same as after a win.
-
-#### Scenario: Draw is announced when board fills without a winner
-- **WHEN** the last empty cell is filled and neither player has four in a row
-- **THEN** the status bar displays "Draw!"
 
 #### Scenario: Column keys are ignored after a draw
 - **WHEN** a draw has been announced and the user presses any column key
@@ -136,7 +128,7 @@ The user SHALL be able to quit the application by pressing `q`. The app SHALL al
 - **THEN** the application exits cleanly
 
 ### Requirement: Auto-player fires automatically after each move
-When the current player's turn belongs to an auto-player, the app SHALL automatically call `choose_column` on that auto-player and execute the resulting move. The move SHALL be delayed by `auto_move_delay` seconds (an instance attribute on `ConnectFourApp`, defaulting to `0.5`) after the preceding move completes, so the board update is visible before the auto-player responds. Only one auto-player move SHALL be scheduled at a time.
+When the current player's turn belongs to an auto-player, the app SHALL automatically call `choose_column` on that auto-player and execute the resulting move. The move SHALL be delayed by `auto_move_delay` seconds (an instance attribute on `Connect4App`, defaulting to `0.5`) after the preceding move completes, so the board update is visible before the auto-player responds. Only one auto-player move SHALL be scheduled at a time.
 
 #### Scenario: Auto-player moves after human move
 - **WHEN** a human player makes a valid move and the next player is an auto-player
@@ -151,10 +143,10 @@ When the current player's turn belongs to an auto-player, the app SHALL automati
 - **THEN** the key press is ignored and only the scheduled auto-player move fires
 
 ### Requirement: Auto-player delay is configurable per instance
-`ConnectFourApp` SHALL expose a class-level attribute `auto_move_delay: float` with a default value of `0.5`. The attribute SHALL be used wherever the app schedules an auto-player move, so that tests (or other callers) can override it to a shorter value without changing production behaviour.
+`Connect4App` SHALL expose a class-level attribute `auto_move_delay: float` with a default value of `0.5`. The attribute SHALL be used wherever the app schedules an auto-player move, so that tests (or other callers) can override it to a shorter value without changing production behaviour.
 
 #### Scenario: Default delay is 0.5 seconds
-- **WHEN** `ConnectFourApp` is instantiated without overriding `auto_move_delay`
+- **WHEN** `Connect4App` is instantiated without overriding `auto_move_delay`
 - **THEN** `auto_move_delay` equals `0.5`
 
 #### Scenario: Delay can be overridden for testing

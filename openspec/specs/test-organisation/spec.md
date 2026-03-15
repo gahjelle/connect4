@@ -1,4 +1,4 @@
-# Spec: Test Organisation
+# Test Organisation
 
 ## Purpose
 

@@ -1,8 +1,8 @@
-# Win Detection
+# Game Logic
 
 ## Purpose
 
-Pure function for detecting whether a player has won the game by placing four consecutive tokens in a row, column, or diagonal on the Connect 4 grid.
+Pure functions for determining game outcome: whether a player has won by placing four consecutive tokens, and whether the board is full with no winner (a draw).
 
 ## Requirements
 
@@ -32,3 +32,18 @@ The system SHALL provide a pure function `check_winner(grid: list[list[Player | 
 #### Scenario: Opponent tokens do not count
 - **WHEN** a run of four is broken by an opponent token
 - **THEN** `check_winner` returns `False` for the queried player
+
+### Requirement: is_draw detects a full board with no winner
+The system SHALL provide a pure function `is_draw(grid: list[list[Player | None]]) -> bool` in `connect4.core.draw`. It SHALL return `True` if every cell in `grid` is occupied (non-`None`) and `False` otherwise. Win detection is the caller's responsibility; `is_draw` does not consult `check_winner`.
+
+#### Scenario: Full board returns True
+- **WHEN** every cell in the 7×6 grid is occupied by a `Player`
+- **THEN** `is_draw` returns `True`
+
+#### Scenario: Board with at least one empty cell returns False
+- **WHEN** at least one cell in `grid` is `None`
+- **THEN** `is_draw` returns `False`
+
+#### Scenario: Empty board returns False
+- **WHEN** all 42 cells are `None`
+- **THEN** `is_draw` returns `False`
