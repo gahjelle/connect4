@@ -50,6 +50,8 @@ All public and private functions, methods, and class attributes **must** carry c
 
 Return types are required on every function, including those returning `None`.
 
+Do **not** annotate local variables or module-level constants when the type is obvious from the assigned value. Only annotate variables when necessary — typically to disambiguate an empty generic (e.g. `items: list[str] = []`).
+
 ## Architecture
 
 This project follows the **Functional Core, Imperative Shell** pattern:

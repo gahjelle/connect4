@@ -3,6 +3,7 @@
 from connect4.core.auto_players import (
     AutoPlayer,
     BlockerPlayer,
+    MinimaxPlayer,
     PLAYER_TYPES,
     RandomPlayer,
     valid_columns,
@@ -175,8 +176,8 @@ def test_player_types_blocker_maps_to_blocker_player_class() -> None:
     assert PLAYER_TYPES[BlockerPlayer.default_name] is BlockerPlayer
 
 
-def test_player_types_has_exactly_four_entries() -> None:
-    assert len(PLAYER_TYPES) == 4
+def test_player_types_has_exactly_five_entries() -> None:
+    assert len(PLAYER_TYPES) == 5
 
 
 # ---------------------------------------------------------------------------
@@ -254,3 +255,91 @@ def test_player_types_mirror_maps_to_mirror_player_class() -> None:
     from connect4.core.auto_players import MirrorPlayer
 
     assert PLAYER_TYPES[MirrorPlayer.default_name] is MirrorPlayer
+
+
+# ---------------------------------------------------------------------------
+# MinimaxPlayer
+# ---------------------------------------------------------------------------
+
+
+def test_minimax_player_default_name() -> None:
+    assert MinimaxPlayer.default_name == "Computer (Minimax)"
+
+
+def test_minimax_player_satisfies_auto_player_protocol() -> None:
+    assert isinstance(MinimaxPlayer(), AutoPlayer)
+
+
+def test_minimax_player_returns_valid_column() -> None:
+    state = BoardState()
+    col = MinimaxPlayer().choose_column(state)
+    assert col in valid_columns(state)
+
+
+def test_minimax_player_returns_int() -> None:
+    state = BoardState()
+    col = MinimaxPlayer().choose_column(state)
+    assert isinstance(col, int)
+
+
+def test_minimax_player_wins_immediately() -> None:
+    """MinimaxPlayer (PLAYER_B) has 3 in a row — must play the winning column."""
+    state = BoardState()
+    # Place PLAYER_B tokens at columns 0, 1, 2 at the bottom row
+    state.grid[5][0] = PLAYER_B
+    state.grid[5][1] = PLAYER_B
+    state.grid[5][2] = PLAYER_B
+    state.current_player = PLAYER_B
+    col = MinimaxPlayer().choose_column(state)
+    assert col == 3
+
+
+def test_minimax_player_blocks_horizontal_threat() -> None:
+    """Opponent (PLAYER_A) has 3 in a row — MinimaxPlayer (PLAYER_B) must block."""
+    state = BoardState()
+    state.grid[5][0] = PLAYER_A
+    state.grid[5][1] = PLAYER_A
+    state.grid[5][2] = PLAYER_A
+    state.current_player = PLAYER_B
+    col = MinimaxPlayer().choose_column(state)
+    assert col == 3
+
+
+def test_minimax_player_blocks_vertical_threat() -> None:
+    """Opponent (PLAYER_A) has 3 stacked in column 4 — MinimaxPlayer must block."""
+    state = BoardState()
+    state.grid[5][4] = PLAYER_A
+    state.grid[4][4] = PLAYER_A
+    state.grid[3][4] = PLAYER_A
+    state.current_player = PLAYER_B
+    col = MinimaxPlayer().choose_column(state)
+    assert col == 4
+
+
+def test_minimax_player_does_not_mutate_state() -> None:
+    """MinimaxPlayer must not mutate the live BoardState."""
+    state = BoardState()
+    state.grid[5][0] = PLAYER_A
+    state.grid[5][1] = PLAYER_A
+    state.grid[5][2] = PLAYER_A
+    state.current_player = PLAYER_B
+    grid_before = [row[:] for row in state.grid]
+    current_player_before = state.current_player
+    last_move_before = state.last_move
+    MinimaxPlayer().choose_column(state)
+    assert state.grid == grid_before
+    assert state.current_player == current_player_before
+    assert state.last_move == last_move_before
+
+
+# ---------------------------------------------------------------------------
+# PLAYER_TYPES registry — MinimaxPlayer entries
+# ---------------------------------------------------------------------------
+
+
+def test_player_types_contains_minimax() -> None:
+    assert MinimaxPlayer.default_name in PLAYER_TYPES
+
+
+def test_player_types_minimax_maps_to_minimax_player_class() -> None:
+    assert PLAYER_TYPES[MinimaxPlayer.default_name] is MinimaxPlayer

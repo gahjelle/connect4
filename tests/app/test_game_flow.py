@@ -128,7 +128,9 @@ async def test_drop_into_full_column_does_not_change_board() -> None:
     async with app.run_test() as pilot:
         await pilot.press("enter")
         # Fill column 0 directly in state (alternating players — no 4-in-a-row)
-        for row, player in enumerate([PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]):
+        for row, player in enumerate(
+            [PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]
+        ):
             app.state.grid[row][0] = player
         # Take snapshot; drop into the full column; board must be unchanged
         cells_before = [cell.owner for cell in app.query(BoardCell)]
