@@ -1,7 +1,7 @@
 """Minimax auto-player for Connect 4 with alpha-beta pruning."""
 
 from connect4.core.auto_players.protocol import opponent
-from connect4.core.board import BoardState, COLUMNS, Grid, ROWS
+from connect4.core.board import BoardState, COLUMNS, ROWS
 from connect4.core.game_logic import check_winner, is_draw
 from connect4.core.players import Player
 
@@ -25,16 +25,6 @@ _CENTRE_BONUS = 3
 _COLUMN_ORDER = sorted(range(COLUMNS), key=lambda c: abs(c - _CENTRE_COL))
 
 
-def _drop_copy(grid: Grid, player: Player, column: int) -> Grid:
-    """Return a copy of *grid* with *player*'s token dropped into *column*."""
-    copy = grid.copy()
-    for row in range(ROWS - 1, -1, -1):
-        if copy[(row, column)] is None:
-            copy[(row, column)] = player
-            break
-    return copy
-
-
 def _score_window(window: list[Player | None], player: Player) -> int:
     """Score a 4-cell window from *player*'s perspective."""
     opp = opponent(player)
@@ -51,8 +41,9 @@ def _score_window(window: list[Player | None], player: Player) -> int:
     return 0
 
 
-def _evaluate(grid: Grid, player: Player) -> int:
-    """Heuristic board score for *player* on *grid*."""
+def _evaluate(state: BoardState, player: Player) -> int:
+    """Heuristic board score for *player* on *state*."""
+    grid = state.grid
     score = 0
 
     # Centre-column positional bonus
@@ -73,7 +64,7 @@ def _evaluate(grid: Grid, player: Player) -> int:
             score += _score_window(window, player)
 
     # Diagonal ↘
-    for row in range(ROWS - 3):
+    for row in range(6 - 3):
         for col in range(COLUMNS - 3):
             window = [grid[row + i, col + i] for i in range(4)]
             score += _score_window(window, player)
@@ -87,22 +78,25 @@ def _evaluate(grid: Grid, player: Player) -> int:
     return score
 
 
-def _minimax(grid: Grid, current: Player, depth: int, alpha: int, beta: int) -> int:
-    """Return the value of *grid* for *current* using negamax with alpha-beta pruning.
+def _minimax(state: BoardState, depth: int, alpha: int, beta: int) -> int:
+    """Return the value of *state* for `state.current_player` using negamax with alpha-beta.
 
-    Scores are always from *current*'s perspective; callers negate the result.
+    Scores are always from `current_player`'s perspective; callers negate the result.
     *depth* counts down to 0; larger values mean a terminal was found sooner.
     """
+    current = state.current_player
     opp = opponent(current)
-    if check_winner(grid, opp):
+    if check_winner(state.grid, opp):
         return -_WIN_SCORE - depth  # opponent just won — prefer delaying losses
-    if is_draw(grid) or depth == 0:
-        return _evaluate(grid, current)
+    if is_draw(state.grid) or depth == 0:
+        return _evaluate(state, current)
 
     best = -_INF
-    for col in [c for c in _COLUMN_ORDER if grid[0, c] is None]:
-        child = _drop_copy(grid, current, col)
-        val = -_minimax(child, opp, depth - 1, -beta, -alpha)
+    for col in [c for c in _COLUMN_ORDER if state.grid[0, c] is None]:
+        child = state.drop(col)
+        if child is None:
+            continue  # pragma: no cover — col is known valid (top cell is None)
+        val = -_minimax(child, depth - 1, -beta, -alpha)
         best = max(best, val)
         alpha = max(alpha, val)
         if alpha >= beta:
@@ -121,15 +115,15 @@ class MinimaxPlayer:
 
     def choose_column(self, state: BoardState) -> int:
         """Return the best column according to depth-limited minimax search."""
-        me = state.current_player
-        opp = opponent(me)
         valid = [c for c in _COLUMN_ORDER if state.grid[0, c] is None]
         best_col = valid[0]
         best_score = -_INF
 
         for col in valid:
-            child = _drop_copy(state.grid, me, col)
-            score = -_minimax(child, opp, _DEPTH - 1, -_INF, _INF)
+            child = state.drop(col)
+            if child is None:
+                continue  # pragma: no cover — col is known valid (top cell is None)
+            score = -_minimax(child, _DEPTH - 1, -_INF, _INF)
             if score > best_score:
                 best_score = score
                 best_col = col

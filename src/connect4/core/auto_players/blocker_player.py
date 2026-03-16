@@ -15,6 +15,6 @@ class BlockerPlayer:
         """Block opponent if one move from winning; otherwise play randomly."""
         opp = opponent(state.current_player)
         for col in valid_columns(state):
-            if would_win(state.grid, opp, col):
+            if would_win(state, opp, col):
                 return col
         return random.choice(valid_columns(state))

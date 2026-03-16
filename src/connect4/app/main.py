@@ -107,8 +107,9 @@ class Connect4App(App[None]):
         if self._auto_move_pending:
             return
         last_player = self.state.current_player
-        if not self.state.drop(column):
+        if (new_state := self.state.drop(column)) is None:
             return
+        self.state = new_state
         cells = list(self.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):

@@ -30,6 +30,8 @@ Coverage is measured with **`pytest-cov`**. Run tests with coverage via `pytest 
 
 Do not use `unittest`. Use `pytest` exclusively.
 
+Do not use `assert` statements in source code (outside of tests). `assert` is stripped under Python's `-O` flag and must never appear in `src/`. For type narrowing when a value is known non-`None` due to a prior guard, use an explicit `if x is None: continue  # pragma: no cover — <reason>` instead.
+
 ### Snapshot Tests
 
 The Textual TUI is covered by visual snapshot tests using **`pytest-textual-snapshot`**. Snapshots are stored as SVG files under `tests/__snapshots__/` and must be committed to version control.

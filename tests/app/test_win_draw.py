@@ -3,7 +3,7 @@
 from textual.widgets import Label
 
 from connect4.app import BoardCell, Connect4App
-from connect4.core.board import COLUMNS, Grid, ROWS
+from connect4.core.board import BoardState, COLUMNS, Grid, ROWS
 from connect4.core.players import PLAYER_A, PLAYER_B
 
 
@@ -67,8 +67,7 @@ async def test_status_bar_shows_draw_after_full_board() -> None:
         # Fill all cells except (0, 3) — that cell belongs to PLAYER_B in our pattern
         grid = _draw_grid()
         grid[0, 3] = None
-        app.state.grid = grid
-        app.state.current_player = PLAYER_B
+        app.state = BoardState.from_grid(grid, PLAYER_B, None)
         cells = list(app.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):
@@ -84,8 +83,7 @@ async def test_column_keys_ignored_after_draw() -> None:
         await pilot.press("enter")
         grid = _draw_grid()
         grid[0, 3] = None
-        app.state.grid = grid
-        app.state.current_player = PLAYER_B
+        app.state = BoardState.from_grid(grid, PLAYER_B, None)
         cells = list(app.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):

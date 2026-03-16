@@ -2,7 +2,7 @@
 
 from typing import Protocol, runtime_checkable
 
-from connect4.core.board import BoardState, COLUMNS, Grid, ROWS
+from connect4.core.board import BoardState, COLUMNS
 from connect4.core.game_logic import check_winner
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 
@@ -28,14 +28,9 @@ def opponent(player: Player) -> Player:
     return PLAYER_B if player == PLAYER_A else PLAYER_A
 
 
-def would_win(grid: Grid, player: Player, column: int) -> bool:
-    """Return True if dropping *player*'s token into *column* wins the game.
-
-    Operates on a copy of the grid without mutating any BoardState.
-    """
-    copy = grid.copy()
-    for row in range(ROWS - 1, -1, -1):
-        if copy[(row, column)] is None:
-            copy[(row, column)] = player
-            return check_winner(copy, player)
-    return False  # pragma: no cover — only called on valid (non-full) columns
+def would_win(state: BoardState, player: Player, column: int) -> bool:
+    """Return True if dropping *player*'s token into *column* wins the game."""
+    next_state = BoardState.from_grid(state.grid, player, state.last_move).drop(column)
+    if next_state is None:
+        return False  # pragma: no cover — only called on valid (non-full) columns
+    return check_winner(next_state.grid, player)

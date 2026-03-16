@@ -31,43 +31,57 @@ The `BoardState` SHALL maintain a 7-column × 6-row grid recording which `Player
 - **WHEN** `connect4.app.widgets` needs the number of rows or columns
 - **THEN** it imports `ROWS` and `COLUMNS` from `connect4.core.board` rather than redeclaring them
 
+### Requirement: BoardState is immutable
+`BoardState` SHALL be a frozen dataclass (`@dataclass(frozen=True)`). Any attempt to assign to a field after construction SHALL raise `FrozenInstanceError`.
+
+#### Scenario: Field assignment raises after construction
+- **WHEN** code attempts to set `state.current_player` or any other field on an existing `BoardState`
+- **THEN** `FrozenInstanceError` is raised
+
+### Requirement: BoardState provides a factory constructor
+`BoardState` SHALL expose a `from_grid(grid, current_player, last_move)` classmethod that constructs and returns a new `BoardState` with the given field values. This is the canonical way to build a post-move state.
+
+#### Scenario: from_grid produces correct state
+- **WHEN** `BoardState.from_grid(grid=g, current_player=p, last_move=3)` is called
+- **THEN** the returned `BoardState` has `grid == g`, `current_player == p`, and `last_move == 3`
+
 ### Requirement: Dropping a token applies gravity
-`BoardState.drop(column)` SHALL place the current player's token in the lowest unoccupied row of the given column, record `column` in `state.last_move`, and return `True`. If the column is already full it SHALL return `False` and leave the state unchanged (including `last_move`).
+`BoardState.drop(column)` SHALL place the current player's token in the lowest unoccupied row of the given column, record `column` as `last_move`, switch `current_player` to the other player, and return a new `BoardState` representing the resulting game state. If the column is already full it SHALL return `None` and leave the original state unchanged.
 
 #### Scenario: Token lands in lowest empty row
 - **WHEN** `drop(column)` is called on a column with empty cells
-- **THEN** the token is placed in the row with the highest index (bottom-most) that is still `None`
+- **THEN** the returned state has the token in the row with the highest index (bottom-most) that was `None`
 
 #### Scenario: First token in column lands at the bottom
 - **WHEN** `drop(column)` is called on a completely empty column
-- **THEN** the token is placed in row 5 (the bottom row)
+- **THEN** the returned state has the token in row 5 (the bottom row)
 
 #### Scenario: Second token stacks above the first
 - **WHEN** `drop(column)` is called twice on the same column
-- **THEN** the second token is placed in row 4, directly above the first
+- **THEN** the second call returns a state with the token in row 4, directly above the first
 
-#### Scenario: Full column is rejected
+#### Scenario: Full column returns None
 - **WHEN** `drop(column)` is called on a column where all 6 rows are occupied
-- **THEN** the method returns `False` and no cell changes
+- **THEN** the method returns `None` and no cell in the original state changes
 
-#### Scenario: last_move is updated after a successful drop
-- **WHEN** `drop(column)` returns `True`
-- **THEN** `state.last_move` equals `column`
+#### Scenario: last_move is updated in the returned state
+- **WHEN** `drop(column)` returns a new `BoardState`
+- **THEN** `new_state.last_move` equals `column`
 
-#### Scenario: last_move is not changed after a rejected drop
-- **WHEN** `drop(column)` returns `False`
-- **THEN** `state.last_move` is unchanged
+#### Scenario: last_move is unchanged on the original state after a rejected drop
+- **WHEN** `drop(column)` returns `None`
+- **THEN** the original `state.last_move` is unchanged
 
 ### Requirement: Current player switches after a successful move
-After a successful `drop()` call the `BoardState.current_player` SHALL switch to the other player. After a rejected drop (full column) `current_player` SHALL remain unchanged.
+After a successful `drop()` call the returned `BoardState.current_player` SHALL be the other player. After a rejected drop (full column, returns `None`) the original `current_player` SHALL remain unchanged.
 
-#### Scenario: Player switches after valid move
-- **WHEN** `drop(column)` returns `True` and `current_player` was Player A
-- **THEN** `current_player` is now Player B
+#### Scenario: Player switches in the returned state after valid move
+- **WHEN** `drop(column)` returns a new `BoardState` and the original `current_player` was Player A
+- **THEN** `new_state.current_player` is Player B
 
 #### Scenario: Player does not switch after full-column rejection
-- **WHEN** `drop(column)` returns `False`
-- **THEN** `current_player` is unchanged
+- **WHEN** `drop(column)` returns `None`
+- **THEN** the original `current_player` is unchanged
 
 ### Requirement: BoardState records the last successfully played column
 `BoardState` SHALL expose a `last_move: int | None` field. It SHALL default to `None` on creation and be updated to the column index on every successful `drop()` call.
