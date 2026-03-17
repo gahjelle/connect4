@@ -1,5 +1,6 @@
 """Screens for the Connect 4 TUI."""
 
+from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
@@ -56,16 +57,19 @@ class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
             return new_name
         return last_auto_name
 
-    def on_select_changed(self, event: Select.Changed) -> None:
-        """Auto-fill the name input when the player type changes."""
-        if event.select.id == "select-a":
-            self._last_auto_name_a = self._apply_select_change(
-                "#name-a", self._last_auto_name_a, str(event.value), "Player A"
-            )
-        elif event.select.id == "select-b":
-            self._last_auto_name_b = self._apply_select_change(
-                "#name-b", self._last_auto_name_b, str(event.value), "Player B"
-            )
+    @on(Select.Changed, "#select-a")
+    def _select_a_changed(self, event: Select.Changed) -> None:
+        """Auto-fill Player A's name input when the player type changes."""
+        self._last_auto_name_a = self._apply_select_change(
+            "#name-a", self._last_auto_name_a, str(event.value), "Player A"
+        )
+
+    @on(Select.Changed, "#select-b")
+    def _select_b_changed(self, event: Select.Changed) -> None:
+        """Auto-fill Player B's name input when the player type changes."""
+        self._last_auto_name_b = self._apply_select_change(
+            "#name-b", self._last_auto_name_b, str(event.value), "Player B"
+        )
 
     def _confirm(self) -> None:
         name_a = self.query_one("#name-a", Input).value.strip() or "Player A"
@@ -87,6 +91,6 @@ class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self._confirm()
 
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "confirm-btn":
-            self._confirm()
+    @on(Button.Pressed, "#confirm-btn")
+    def _confirm_pressed(self) -> None:
+        self._confirm()
