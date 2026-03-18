@@ -5,7 +5,7 @@
 | F02 | draw-detection           | Core       | Detect and announce a draw when the board is full with no winner; currently the game may not handle this case explicitly.                                 | [ ]  |
 | F03 | new-game-shortcut        | UX         | Add a keyboard shortcut (e.g. `r`) to restart the game without going back through the name-entry screen, reusing the current player settings.            | [ ]  |
 | F25 | first-player-choice      | UX         | On the name-entry screen, let players choose who moves first or select random; currently the first-named player always goes first.                        | [ ]  |
-| F08 | keyboard-column-nav      | UX         | Let players navigate columns with `←`/`→` arrow keys and confirm with `Enter`, in addition to the existing 1–7 number shortcuts.                        | [ ]  |
+| F08 | keyboard-column-nav      | UX         | Let players navigate columns with `←`/`→` arrow keys and confirm with `Enter`, in addition to the existing 1–7 number shortcuts.                        | [x]  |
 | F14 | help-screen              | UX         | Add an in-game help overlay (toggled with `?`) that lists all keyboard shortcuts and a brief explanation of the rules.                                    | [ ]  |
 | F13 | auto-player-delay-config | UX         | Let users configure the auto-player move delay (currently hardcoded at 0.5 s) via a setting on the name-entry screen.                                    | [ ]  |
 | F06 | auto-player-depth        | Core / UX  | Expose the minimax search depth as a configurable option on the name-entry screen so users can choose difficulty (e.g. Easy / Medium / Hard).             | [ ]  |

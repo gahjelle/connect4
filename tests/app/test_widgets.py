@@ -93,7 +93,8 @@ async def test_column_labels_has_seven_labels_numbered_1_to_7() -> None:
         await pilot.press("enter")
         labels = list(app.query(ColumnLabels).first().query(Label))
         texts = [str(label.content) for label in labels]
-        assert texts == ["1", "2", "3", "4", "5", "6", "7"]
+        # Centre column (index 3) shows cursor bracket notation on start; others are plain digits
+        assert texts == ["1", "2", "3", "< 4 >", "5", "6", "7"]
 
 
 async def test_board_has_42_cells() -> None:

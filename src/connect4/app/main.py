@@ -24,6 +24,9 @@ class Connect4App(App[None]):
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("n", "new_game", "New Game"),
+        Binding("left", "move_cursor_left", "Left", show=False),
+        Binding("right", "move_cursor_right", "Right", show=False),
+        Binding("enter", "drop_cursor", "Drop", show=False),
         Binding("1", "drop(0)", "Column 1", show=False),
         Binding("2", "drop(1)", "Column 2", show=False),
         Binding("3", "drop(2)", "Column 3", show=False),
@@ -44,6 +47,7 @@ class Connect4App(App[None]):
         self._auto_player_b: AutoPlayer | None = None
         self._auto_move_pending: bool = False
         self._auto_move_timer: Timer | None = None
+        self._cursor_col: int = COLUMNS // 2
 
     def compose(self) -> ComposeResult:
         with Vertical(id="game-area"):
@@ -63,6 +67,7 @@ class Connect4App(App[None]):
                 player_b.auto_type() if player_b.auto_type is not None else None
             )
             self.query_one("#status-bar", Label).update(self._player_a_name)
+            self._update_cursor_highlight()
             self._maybe_schedule_auto_move()
 
         self.push_screen(NameEntryScreen(), _receive_names)  # type: ignore[no-matching-overload]
@@ -100,6 +105,16 @@ class Connect4App(App[None]):
             else:
                 label.remove_class("last-played")
 
+    def _update_cursor_highlight(self) -> None:
+        """Update column label text to show '< N >' at the cursor column, 'N' elsewhere."""
+        labels = list(self.query(ColumnLabels).first().query(Label))
+        for idx, label in enumerate(labels):
+            col_num = idx + 1
+            if self._cursor_col == idx:
+                label.update(f"< {col_num} >")
+            else:
+                label.update(str(col_num))
+
     def action_drop(self, column: int) -> None:
         """Drop the current player's token into *column*."""
         if self._winner is not None or self._is_draw:
@@ -110,6 +125,7 @@ class Connect4App(App[None]):
         if (new_state := self.state.drop(column)) is None:
             return
         self.state = new_state
+        self._cursor_col = column
         cells = list(self.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):
@@ -117,6 +133,7 @@ class Connect4App(App[None]):
                     self.state.grid[row_idx, col_idx]
                 )
         self._update_last_played_highlight()
+        self._update_cursor_highlight()
         if check_winner(self.state.grid, last_player):
             self._winner = last_player
             self.query_one("#status-bar", Label).update(
@@ -140,9 +157,33 @@ class Connect4App(App[None]):
         self._winner = None
         self._is_draw = False
         self._auto_move_pending = False
+        self._cursor_col = COLUMNS // 2
         cells = list(self.query(BoardCell))
         for cell in cells:
             cell.set_owner(None)
         self._update_last_played_highlight()
+        self._update_cursor_highlight()
         self.query_one("#status-bar", Label).update(self._player_a_name)
         self._maybe_schedule_auto_move()
+
+    def action_move_cursor_left(self) -> None:
+        """Move the cursor one column left, wrapping from 0 to 6."""
+        if self._winner is not None or self._is_draw:
+            return
+        if self._auto_move_pending:
+            return  # pragma: no cover — Textual's key queue drains synchronously in tests; racing a pending auto-move is not reliably exercisable
+        self._cursor_col = (self._cursor_col - 1) % COLUMNS
+        self._update_cursor_highlight()
+
+    def action_move_cursor_right(self) -> None:
+        """Move the cursor one column right, wrapping from 6 to 0."""
+        if self._winner is not None or self._is_draw:
+            return
+        if self._auto_move_pending:
+            return  # pragma: no cover — same as action_move_cursor_left: auto-move race not exercisable in sync tests
+        self._cursor_col = (self._cursor_col + 1) % COLUMNS
+        self._update_cursor_highlight()
+
+    def action_drop_cursor(self) -> None:
+        """Drop a token into the currently selected cursor column."""
+        self.action_drop(self._cursor_col)
