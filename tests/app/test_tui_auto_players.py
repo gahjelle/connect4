@@ -70,8 +70,9 @@ async def test_new_game_preserves_auto_player_config() -> None:
     async with app.run_test() as pilot:
         await pilot.press("enter")
         app._auto_player_b = RandomPlayer()
-        await pilot.press("n")  # new game
-        await pilot.press("1")  # human A plays
+        await pilot.press("n")  # game_count=1 → Player B starts; auto B fires first
+        await pilot.press("n")  # game_count=2 → Player A starts; human A can play
+        await pilot.press("1")  # human A plays → auto B fires
         await pilot.pause(0.1)
         cells = list(app.query(BoardCell))
         occupied = [c for c in cells if c.owner is not None]
@@ -97,13 +98,14 @@ async def test_new_game_cancels_in_flight_timer() -> None:
 
 
 async def test_auto_player_a_fires_on_new_game() -> None:
-    """If player A is an auto-player, the first move fires after new game."""
+    """If player A is an auto-player, the first move fires after new game where A starts."""
     app = Connect4App()
     app.auto_move_delay = 0.01
     async with app.run_test() as pilot:
         await pilot.press("enter")
         app._auto_player_a = RandomPlayer()
-        await pilot.press("n")  # new game → should schedule auto A
+        await pilot.press("n")  # game_count=1 → Player B starts; auto A does NOT fire
+        await pilot.press("n")  # game_count=2 → Player A starts → auto A fires
         await pilot.pause(0.1)
         cells = list(app.query(BoardCell))
         occupied = [c for c in cells if c.owner is not None]

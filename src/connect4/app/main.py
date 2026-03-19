@@ -41,6 +41,7 @@ class Connect4App(App[None]):
         self.state: BoardState = BoardState()
         self._winner: Player | None = None
         self._is_draw: bool = False
+        self._game_count: int = 0
         self._player_a_name: str = PLAYER_A.name
         self._player_b_name: str = PLAYER_B.name
         self._auto_player_a: AutoPlayer | None = None
@@ -56,21 +57,24 @@ class Connect4App(App[None]):
         yield Label(self._player_a_name, id="status-bar")
 
     def on_mount(self) -> None:
-        def _receive_names(config: tuple[PlayerInfo, PlayerInfo]) -> None:
-            player_a, player_b = config
-            self._player_a_name = player_a.name
-            self._player_b_name = player_b.name
-            self._auto_player_a = (
-                player_a.auto_type() if player_a.auto_type is not None else None
-            )
-            self._auto_player_b = (
-                player_b.auto_type() if player_b.auto_type is not None else None
-            )
-            self.query_one("#status-bar", Label).update(self._player_a_name)
-            self._update_cursor_highlight()
-            self._maybe_schedule_auto_move()
+        self.push_screen(NameEntryScreen(), self._on_names_received)  # type: ignore[no-matching-overload]
 
-        self.push_screen(NameEntryScreen(), _receive_names)  # type: ignore[no-matching-overload]
+    def _on_names_received(self, config: tuple[PlayerInfo, PlayerInfo]) -> None:
+        """Handle name-entry dismissal: reset session state and start the first game."""
+        self._game_count = 0
+        self.state = BoardState()
+        player_a, player_b = config
+        self._player_a_name = player_a.name
+        self._player_b_name = player_b.name
+        self._auto_player_a = (
+            player_a.auto_type() if player_a.auto_type is not None else None
+        )
+        self._auto_player_b = (
+            player_b.auto_type() if player_b.auto_type is not None else None
+        )
+        self.query_one("#status-bar", Label).update(self._player_a_name)
+        self._update_cursor_highlight()
+        self._maybe_schedule_auto_move()
 
     def _player_name(self, player: Player) -> str:
         """Return the display name for *player*."""
@@ -149,11 +153,13 @@ class Connect4App(App[None]):
             self._maybe_schedule_auto_move()
 
     def action_new_game(self) -> None:
-        """Reset board and start a fresh game."""
+        """Reset board and start a fresh game, alternating the start player."""
         if self._auto_move_timer is not None:
             self._auto_move_timer.stop()
             self._auto_move_timer = None
-        self.state = BoardState()
+        self._game_count += 1
+        start_player = PLAYER_A if self._game_count % 2 == 0 else PLAYER_B
+        self.state = BoardState(current_player=start_player)
         self._winner = None
         self._is_draw = False
         self._auto_move_pending = False
@@ -163,7 +169,7 @@ class Connect4App(App[None]):
             cell.set_owner(None)
         self._update_last_played_highlight()
         self._update_cursor_highlight()
-        self.query_one("#status-bar", Label).update(self._player_a_name)
+        self.query_one("#status-bar", Label).update(self._player_name(start_player))
         self._maybe_schedule_auto_move()
 
     def action_move_cursor_left(self) -> None:

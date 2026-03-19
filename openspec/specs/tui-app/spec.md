@@ -70,19 +70,19 @@ The app SHALL display a status bar indicating whose turn it is. On launch (after
 - **THEN** the status bar displays "<Player Name> wins!"
 
 ### Requirement: Pressing n starts a new game at any time
-The app SHALL bind the `n` key to a "new game" action. When pressed — regardless of game state — the board SHALL be reset to its initial empty state, the last-column highlight SHALL be cleared, and the status bar SHALL show the first player's name. Player names are not affected.
+The app SHALL bind the `n` key to a "new game" action. When pressed — regardless of game state — the board SHALL be reset to its initial empty state, the last-column highlight SHALL be cleared, and the status bar SHALL show the start player's name for the new game (determined by the game counter — see `start-player-alternation`). Player names are not affected.
 
 #### Scenario: New game resets board mid-game
 - **WHEN** the user presses `n` during an active game
-- **THEN** all cells return to empty and the status bar shows the first player's name
+- **THEN** all cells return to empty and the status bar shows the start player's name for the new game
 
 #### Scenario: New game resets board after a win
 - **WHEN** the user presses `n` after a winner has been announced
-- **THEN** all cells return to empty and the status bar shows the first player's name
+- **THEN** all cells return to empty and the status bar shows the start player's name for the new game
 
 #### Scenario: New game resets board after a draw
 - **WHEN** the user presses `n` after a draw has been announced
-- **THEN** all cells return to empty and the status bar shows the first player's name
+- **THEN** all cells return to empty and the status bar shows the start player's name for the new game
 
 #### Scenario: New game clears the last-column highlight
 - **WHEN** the user presses `n` after at least one move has been made
@@ -169,15 +169,15 @@ When an auto-player move results in a win or draw, no further auto-player moves 
 - **THEN** the status bar shows "Draw!" and no further moves are made automatically
 
 ### Requirement: New game preserves auto-player configuration
-When a new game is started, the auto-player assignments configured at session start SHALL be preserved. If player A is an auto-player, the app SHALL automatically schedule their first move after the board resets, using the current `auto_move_delay`.
+When a new game is started, the auto-player assignments configured at session start SHALL be preserved. The app SHALL automatically schedule the first move after the board resets if the start player for the new game is an auto-player, using the current `auto_move_delay`.
 
 #### Scenario: Auto-player still active after new game
 - **WHEN** the user starts a new game and a player is configured as an auto-player
 - **THEN** that player continues to move automatically in the new game
 
-#### Scenario: Auto-player A fires first move after new game
-- **WHEN** player A is an auto-player and the user starts a new game
-- **THEN** player A's first move fires automatically after approximately `auto_move_delay` seconds
+#### Scenario: Auto-player fires first move after new game when they are the start player
+- **WHEN** the start player for the new game is an auto-player
+- **THEN** that player's first move fires automatically after approximately `auto_move_delay` seconds
 
 ### Requirement: ← / → / Enter key bindings are registered in the app
 The app SHALL register `left`, `right`, and `enter` as key bindings alongside the existing `1`–`7`, `n`, and `q` bindings. These bindings SHALL delegate to the column-cursor actions defined in the `column-cursor` capability.

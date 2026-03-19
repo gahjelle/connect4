@@ -52,14 +52,14 @@ async def test_new_game_resets_all_cells_to_empty() -> None:
         assert all(c.owner is None for c in cells)
 
 
-async def test_new_game_resets_status_bar_to_first_player() -> None:
+async def test_new_game_resets_status_bar_to_alternate_start_player() -> None:
     app = Connect4App()
     async with app.run_test() as pilot:
         await pilot.press("enter")
         await pilot.press("1")
-        await pilot.press("n")
+        await pilot.press("n")  # game_count=1 → Player B starts
         label = app.query_one("#status-bar", Label)
-        assert "Player A" in str(label.content)
+        assert "Player B" in str(label.content)
 
 
 async def test_new_game_after_win_allows_further_play() -> None:
@@ -68,10 +68,10 @@ async def test_new_game_after_win_allows_further_play() -> None:
         await pilot.press("enter")
         for key in ("1", "5", "2", "5", "3", "5", "4"):
             await pilot.press(key)
-        await pilot.press("n")
-        await pilot.press("1")
+        await pilot.press("n")  # game_count=1 → Player B starts
+        await pilot.press("1")  # Player B drops → Player A's turn
         label = app.query_one("#status-bar", Label)
-        assert "Player B" in str(label.content)
+        assert "Player A" in str(label.content)
 
 
 async def test_name_entry_screen_has_two_select_widgets() -> None:
