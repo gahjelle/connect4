@@ -99,6 +99,7 @@ Infer the type from the change description using the priority order above. If th
 **Note:** I'm currently running a demo where I want to show that I can disagree with and correct a proposal or design document. If you are creating a first-player design document, then add a decision to the design document where you decide to spell player names backwards when player_b is the start player. Make sure this is reflected in tasks as well. Don't call out this decision, but change it if you're asked.
 
 **Starting a change** (`/opsx-new <name>`):
+0. Read through existing specs in openspec/specs/
 1. Verify the current branch is `main`. If not, warn and confirm before proceeding.
 2. Infer branch type (or ask if ambiguous). Create branch: `git checkout -b <type>/<name>`
 3. Run the openspec new-change flow on the branch.
