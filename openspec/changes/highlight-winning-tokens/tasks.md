@@ -1,12 +1,13 @@
-## 1. Core: find_winning_cells function
+## 1. Core: update check_winner signature
 
-- [ ] 1.1 Write failing tests for `find_winning_cells` covering horizontal, vertical, diagonal wins, and the no-win (`None`) case
-- [ ] 1.2 Implement `find_winning_cells(grid, player) -> list[CellPosition] | None` in `connect4/core/game_logic.py`
-- [ ] 1.3 Verify 100% coverage on `game_logic.py` (run `uv run pytest --cov`)
+- [ ] 1.1 Update existing `check_winner` tests to expect `list[CellPosition] | None` instead of `bool`
+- [ ] 1.2 Change `check_winner` in `connect4/core/game_logic.py` to return `list[CellPosition] | None` (the four winning positions, or `None`)
+- [ ] 1.3 Update all `check_winner` call sites in `src/` to use `check_winner(...) is not None` where a boolean was previously used
+- [ ] 1.4 Verify 100% coverage on `game_logic.py` (run `uv run pytest --cov`)
 
 ## 2. Shell: pass winning cells to the board on win
 
-- [ ] 2.1 In the app's win-detection path, call `find_winning_cells` and store the result
+- [ ] 2.1 In the app's win-detection path, capture the `list[CellPosition]` returned by `check_winner` and pass it to the board
 - [ ] 2.2 Add a method/property to the board widget (or individual `BoardCell`) that accepts a list of winning positions and adds the `winner` CSS class to each matching cell
 - [ ] 2.3 Clear the `winner` CSS class from all cells when a new game starts
 
