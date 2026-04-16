@@ -77,6 +77,34 @@ async def test_status_bar_shows_draw_after_full_board() -> None:
         assert "Draw!" in str(label.content)
 
 
+async def test_winning_cells_carry_winner_class_after_win() -> None:
+    # A wins horizontally in bottom row: cols 0-3 → cells at (5,0),(5,1),(5,2),(5,3)
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+        cells = list(app.query(BoardCell))
+        winning_indices = {5 * COLUMNS + c for c in range(4)}  # row 5, cols 0-3
+        for idx, cell in enumerate(cells):
+            if idx in winning_indices:
+                assert cell.has_class("winner"), f"cell {idx} should have .winner"
+            else:
+                assert not cell.has_class("winner"), f"cell {idx} should NOT have .winner"
+
+
+async def test_winner_class_cleared_after_new_game() -> None:
+    # Win first, then start a new game — no cells should carry .winner
+    app = Connect4App()
+    async with app.run_test() as pilot:
+        await pilot.press("enter")
+        for key in ("1", "5", "2", "5", "3", "5", "4"):
+            await pilot.press(key)
+        await pilot.press("n")  # new game
+        cells = list(app.query(BoardCell))
+        assert all(not cell.has_class("winner") for cell in cells)
+
+
 async def test_column_keys_ignored_after_draw() -> None:
     app = Connect4App()
     async with app.run_test() as pilot:

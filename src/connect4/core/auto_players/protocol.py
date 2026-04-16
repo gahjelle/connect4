@@ -33,4 +33,4 @@ def would_win(state: BoardState, player: Player, column: int) -> bool:
     next_state = BoardState.from_grid(state.grid, player, state.last_move).drop(column)
     if next_state is None:
         return False  # pragma: no cover — only called on valid (non-full) columns
-    return check_winner(next_state.grid, player)
+    return check_winner(next_state.grid, player) is not None
