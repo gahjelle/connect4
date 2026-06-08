@@ -22,15 +22,15 @@ TBD — tracks game count to alternate which player starts each new game.
 - **THEN** `_game_count` resets to `0`
 
 ### Requirement: Start player alternates based on game count
-The start player for each game SHALL be derived from `_game_count`: even values (`0`, `2`, `4`, …) → Player A starts; odd values (`1`, `3`, `5`, …) → Player B starts. The initial `BoardState` for each game SHALL be constructed with `current_player` set to the derived start player.
+The start Side for each game SHALL be derived from `_game_count`: even values (`0`, `2`, `4`, …) → `Side.A` starts; odd values (`1`, `3`, `5`, …) → `Side.B` starts. The initial `BoardState` for each game SHALL be constructed with `current_side` set to the derived start Side.
 
-#### Scenario: Player A starts on even game count
+#### Scenario: Side.A starts on even game count
 - **WHEN** `_game_count` is even (including the first game)
-- **THEN** the board is initialised with `current_player = PLAYER_A`
+- **THEN** the board is initialised with `current_side = Side.A`
 
-#### Scenario: Player B starts on odd game count
+#### Scenario: Side.B starts on odd game count
 - **WHEN** `_game_count` is odd
-- **THEN** the board is initialised with `current_player = PLAYER_B`
+- **THEN** the board is initialised with `current_side = Side.B`
 
 #### Scenario: Alternation continues across multiple new games
 - **WHEN** the user starts three consecutive new games

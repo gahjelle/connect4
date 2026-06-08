@@ -37,5 +37,5 @@
 ## 7. Spec & doc reconciliation (at archive)
 
 - [x] 7.1 Confirm `CONTEXT.md` (Side/Player/Strategy/Turn entries), `docs/adr/0001` parenthetical, and new `docs/adr/0002-core-carries-no-display-text.md` are committed.
-- [ ] 7.2 After `/opsx-archive` syncs the deltas into `openspec/specs/`, `git mv` the renamed capability folders: `player-info → player`, `auto-players → strategies`, `minimax-player → minimax-strategy`, and update each spec's title heading to match.
-- [ ] 7.3 Re-run `openspec validate` and `uv run pytest` to confirm specs and code agree.
+- [x] 7.2 After `/opsx-archive` syncs the deltas into `openspec/specs/`, `git mv` the renamed capability folders: `player-info → player`, `auto-players → strategies`, `minimax-player → minimax-strategy`, and update each spec's title heading to match.
+- [x] 7.3 Re-run `openspec validate` and `uv run pytest` to confirm specs and code agree.
