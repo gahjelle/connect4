@@ -72,3 +72,8 @@ ColumnLabels Label {
     background: $accent;
     color: $text;
 }
+
+.winner {
+    color: $warning;
+    text-style: bold;
+}

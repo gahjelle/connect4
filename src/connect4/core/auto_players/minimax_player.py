@@ -86,7 +86,7 @@ def _minimax(state: BoardState, depth: int, alpha: int, beta: int) -> int:
     """
     current = state.current_player
     opp = opponent(current)
-    if check_winner(state.grid, opp):
+    if check_winner(state.grid, opp) is not None:
         return -_WIN_SCORE - depth  # opponent just won — prefer delaying losses
     if is_draw(state.grid) or depth == 0:
         return _evaluate(state, current)

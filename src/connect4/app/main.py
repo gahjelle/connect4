@@ -7,7 +7,7 @@ from textual.timer import Timer
 from textual.widgets import Label
 
 from connect4.core.auto_players import AutoPlayer
-from connect4.core.board import COLUMNS, ROWS, BoardState
+from connect4.core.board import COLUMNS, ROWS, CellPosition, BoardState
 from connect4.core.game_logic import check_winner, is_draw
 from connect4.core.players import PLAYER_A, PLAYER_B, Player
 from connect4.app.player_info import PlayerInfo
@@ -100,6 +100,16 @@ class Connect4App(App[None]):
         self._auto_move_pending = False
         self.action_drop(auto.choose_column(self.state))
 
+    def _highlight_winning_cells(self, winning_cells: list[CellPosition]) -> None:
+        """Apply the winner CSS class to exactly the four winning BoardCell widgets."""
+        winning_set = set(winning_cells)
+        cells = list(self.query(BoardCell))
+        for row_idx in range(ROWS):
+            for col_idx in range(COLUMNS):
+                cell = cells[row_idx * COLUMNS + col_idx]
+                if (row_idx, col_idx) in winning_set:
+                    cell.add_class("winner")
+
     def _update_last_played_highlight(self) -> None:
         """Apply the last-played CSS class to the column label matching state.last_move."""
         labels = list(self.query(ColumnLabels).first().query(Label))
@@ -138,8 +148,9 @@ class Connect4App(App[None]):
                 )
         self._update_last_played_highlight()
         self._update_cursor_highlight()
-        if check_winner(self.state.grid, last_player):
+        if (winning_cells := check_winner(self.state.grid, last_player)) is not None:
             self._winner = last_player
+            self._highlight_winning_cells(winning_cells)
             self.query_one("#status-bar", Label).update(
                 f"{self._player_name(last_player)} wins!"
             )
@@ -167,6 +178,7 @@ class Connect4App(App[None]):
         cells = list(self.query(BoardCell))
         for cell in cells:
             cell.set_owner(None)
+            cell.remove_class("winner")
         self._update_last_played_highlight()
         self._update_cursor_highlight()
         self.query_one("#status-bar", Label).update(self._player_name(start_player))
