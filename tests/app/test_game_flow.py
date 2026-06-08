@@ -3,7 +3,6 @@
 from textual.widgets import Input, Label, Select
 
 from connect4.app import BoardCell, Connect4App
-from connect4.core.auto_players import RandomPlayer
 
 
 async def test_confirm_button_click_dismisses_name_entry_screen() -> None:
@@ -99,10 +98,10 @@ async def test_selecting_auto_player_type_fills_default_name() -> None:
         await pilot.pause()
         screen = app.screen
         select_a = screen.query_one("#select-a", Select)
-        select_a.value = RandomPlayer.default_name
+        select_a.value = "Computer (Random)"
         await pilot.pause()
         name_input = screen.query_one("#name-a", Input)
-        assert name_input.value == RandomPlayer.default_name
+        assert name_input.value == "Computer (Random)"
 
 
 async def test_custom_name_preserved_when_type_changes() -> None:
@@ -115,22 +114,20 @@ async def test_custom_name_preserved_when_type_changes() -> None:
         name_input.value = "HAL 9000"
         await pilot.pause()
         select_a = screen.query_one("#select-a", Select)
-        select_a.value = RandomPlayer.default_name
+        select_a.value = "Computer (Random)"
         await pilot.pause()
         assert name_input.value == "HAL 9000"
 
 
 async def test_drop_into_full_column_does_not_change_board() -> None:
     """Dropping into a full column is silently ignored — board state unchanged."""
-    from connect4.core.players import PLAYER_A, PLAYER_B
+    from connect4.core.side import Side
 
     app = Connect4App()
     async with app.run_test() as pilot:
         await pilot.press("enter")
         # Fill column 0 directly in state (alternating players — no 4-in-a-row)
-        for row, player in enumerate(
-            [PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]
-        ):
+        for row, player in enumerate([Side.A, Side.B, Side.A, Side.B, Side.A, Side.B]):
             app.state.grid[row, 0] = player
         # Take snapshot; drop into the full column; board must be unchanged
         cells_before = [cell.owner for cell in app.query(BoardCell)]

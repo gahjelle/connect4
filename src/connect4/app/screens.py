@@ -7,33 +7,53 @@ from textual.containers import Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Input, Label, Select
 
-from connect4.core.auto_players import PLAYER_TYPES
-from connect4.app.player_info import PlayerInfo
+from connect4.core.player import Player
+from connect4.core.side import Side
+from connect4.core.strategies import (
+    BlockerStrategy,
+    MinimaxStrategy,
+    MirrorStrategy,
+    RandomStrategy,
+    Strategy,
+)
+
+# Default participant display names, by Side. Presentation lives in the shell
+# (the functional core carries no display text — see ADR 0002).
+DEFAULT_NAMES: dict[Side, str] = {Side.A: "Player A", Side.B: "Player B"}
+
+# Human-facing label → Strategy class to instantiate (None for a Human Player).
+STRATEGY_OPTIONS: dict[str, type[Strategy] | None] = {
+    "Human": None,
+    "Computer (Random)": RandomStrategy,
+    "Computer (Blocker)": BlockerStrategy,
+    "Computer (Mirror)": MirrorStrategy,
+    "Computer (Minimax)": MinimaxStrategy,
+}
 
 
-class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
+class NameEntryScreen(Screen[tuple[Player, Player]]):
     """Screen for entering player names and types before the game starts."""
 
     BINDINGS = [
         Binding("enter", "confirm", "Start Game", show=True),
     ]
 
-    _SELECT_OPTIONS: list[tuple[str, str]] = [(key, key) for key in PLAYER_TYPES]
+    _SELECT_OPTIONS: list[tuple[str, str]] = [(key, key) for key in STRATEGY_OPTIONS]
 
     def __init__(self) -> None:
         super().__init__()
-        self._last_auto_name_a: str = "Player A"
-        self._last_auto_name_b: str = "Player B"
+        self._last_auto_name_a: str = DEFAULT_NAMES[Side.A]
+        self._last_auto_name_b: str = DEFAULT_NAMES[Side.B]
 
     def compose(self) -> ComposeResult:
         with Vertical(id="name-entry"):
             yield Label("Connect 4 — Enter Player Names", id="name-entry-title")
             yield Label("Player 1 name:")
-            yield Input(value="Player A", id="name-a")
+            yield Input(value=DEFAULT_NAMES[Side.A], id="name-a")
             yield Label("Player 1 type:")
             yield Select(self._SELECT_OPTIONS, value="Human", id="select-a")
             yield Label("Player 2 name:")
-            yield Input(value="Player B", id="name-b")
+            yield Input(value=DEFAULT_NAMES[Side.B], id="name-b")
             yield Label("Player 2 type:")
             yield Select(self._SELECT_OPTIONS, value="Human", id="select-b")
             yield Button("Start Game", variant="primary", id="confirm-btn")
@@ -51,8 +71,10 @@ class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
         """Auto-fill *input_id* if its current value matches *last_auto_name*; return the new last-auto name."""
         input_widget = self.query_one(input_id, Input)
         if input_widget.value == last_auto_name:
-            cls = PLAYER_TYPES[new_value]
-            new_name = cls.default_name if cls is not None else fallback_name
+            # The Select value is itself the human-facing label for a Strategy.
+            new_name = (
+                new_value if STRATEGY_OPTIONS[new_value] is not None else fallback_name
+            )
             input_widget.value = new_name
             return new_name
         return last_auto_name
@@ -61,25 +83,28 @@ class NameEntryScreen(Screen[tuple[PlayerInfo, PlayerInfo]]):
     def _select_a_changed(self, event: Select.Changed) -> None:
         """Auto-fill Player A's name input when the player type changes."""
         self._last_auto_name_a = self._apply_select_change(
-            "#name-a", self._last_auto_name_a, str(event.value), "Player A"
+            "#name-a", self._last_auto_name_a, str(event.value), DEFAULT_NAMES[Side.A]
         )
 
     @on(Select.Changed, "#select-b")
     def _select_b_changed(self, event: Select.Changed) -> None:
         """Auto-fill Player B's name input when the player type changes."""
         self._last_auto_name_b = self._apply_select_change(
-            "#name-b", self._last_auto_name_b, str(event.value), "Player B"
+            "#name-b", self._last_auto_name_b, str(event.value), DEFAULT_NAMES[Side.B]
         )
 
+    def _build_player(self, name_id: str, select_id: str, fallback_name: str) -> Player:
+        """Construct a Player from a name Input and a type Select, instantiating its Strategy."""
+        name = self.query_one(name_id, Input).value.strip() or fallback_name
+        strategy_cls = STRATEGY_OPTIONS[str(self.query_one(select_id, Select).value)]
+        strategy = strategy_cls() if strategy_cls is not None else None
+        return Player(name=name, strategy=strategy)
+
     def _confirm(self) -> None:
-        name_a = self.query_one("#name-a", Input).value.strip() or "Player A"
-        name_b = self.query_one("#name-b", Input).value.strip() or "Player B"
-        type_a = PLAYER_TYPES[str(self.query_one("#select-a", Select).value)]
-        type_b = PLAYER_TYPES[str(self.query_one("#select-b", Select).value)]
         self.dismiss(
             (
-                PlayerInfo(name=name_a, auto_type=type_a),
-                PlayerInfo(name=name_b, auto_type=type_b),
+                self._build_player("#name-a", "#select-a", DEFAULT_NAMES[Side.A]),
+                self._build_player("#name-b", "#select-b", DEFAULT_NAMES[Side.B]),
             )
         )
 

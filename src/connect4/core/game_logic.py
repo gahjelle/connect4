@@ -1,36 +1,36 @@
 """Game-outcome logic for Connect 4 — pure logic, no I/O."""
 
 from connect4.core.board import COLUMNS, ROWS, CellPosition, Grid
-from connect4.core.players import Player
+from connect4.core.side import Side
 
 # horizontal →, vertical ↓, diagonal ↘, diagonal ↗
 _DIRECTIONS = [(0, 1), (1, 0), (1, 1), (-1, 1)]
 
 
-def check_winner(grid: Grid, player: Player) -> list[CellPosition] | None:
-    """Return the four winning cell positions if *player* has four in a row, else ``None``."""
+def check_winner(grid: Grid, side: Side) -> list[CellPosition] | None:
+    """Return the four winning cell positions if *side* has four in a row, else ``None``."""
     for row in range(ROWS):
         for col in range(COLUMNS):
-            if grid[row, col] != player:
+            if grid[row, col] != side:
                 continue
             for dr, dc in _DIRECTIONS:
-                cells = _run_of_four(grid, player, row, col, dr, dc)
+                cells = _run_of_four(grid, side, row, col, dr, dc)
                 if cells is not None:
                     return cells
     return None
 
 
 def _run_of_four(
-    grid: Grid, player: Player, row: int, col: int, dr: int, dc: int
+    grid: Grid, side: Side, row: int, col: int, dr: int, dc: int
 ) -> list[CellPosition] | None:
-    """Return the four cell positions if there are four consecutive *player* tokens starting at (row, col) in direction (dr, dc), else None."""
+    """Return the four cell positions if there are four consecutive *side* tokens starting at (row, col) in direction (dr, dc), else None."""
     cells: list[CellPosition] = [(row, col)]
     for step in range(1, 4):
         r = row + dr * step
         c = col + dc * step
         if r < 0 or r >= ROWS or c < 0 or c >= COLUMNS:
             return None
-        if grid[r, c] != player:
+        if grid[r, c] != side:
             return None
         cells.append((r, c))
     return cells

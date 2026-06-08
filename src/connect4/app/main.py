@@ -6,12 +6,12 @@ from textual.containers import Vertical
 from textual.timer import Timer
 from textual.widgets import Label
 
-from connect4.core.auto_players import AutoPlayer
 from connect4.core.board import COLUMNS, ROWS, CellPosition, BoardState
 from connect4.core.game_logic import check_winner, is_draw
-from connect4.core.players import PLAYER_A, PLAYER_B, Player
-from connect4.app.player_info import PlayerInfo
-from connect4.app.screens import NameEntryScreen
+from connect4.core.player import Player
+from connect4.core.side import Side
+from connect4.core.strategies import Strategy
+from connect4.app.screens import DEFAULT_NAMES, NameEntryScreen
 from connect4.app.widgets import Board, BoardCell, ColumnLabels
 
 
@@ -39,13 +39,13 @@ class Connect4App(App[None]):
     def __init__(self) -> None:
         super().__init__()
         self.state: BoardState = BoardState()
-        self._winner: Player | None = None
+        self._winner: Side | None = None
         self._is_draw: bool = False
         self._game_count: int = 0
-        self._player_a_name: str = PLAYER_A.name
-        self._player_b_name: str = PLAYER_B.name
-        self._auto_player_a: AutoPlayer | None = None
-        self._auto_player_b: AutoPlayer | None = None
+        self._player_a_name: str = DEFAULT_NAMES[Side.A]
+        self._player_b_name: str = DEFAULT_NAMES[Side.B]
+        self._strategy_a: Strategy | None = None
+        self._strategy_b: Strategy | None = None
         self._auto_move_pending: bool = False
         self._auto_move_timer: Timer | None = None
         self._cursor_col: int = COLUMNS // 2
@@ -59,46 +59,40 @@ class Connect4App(App[None]):
     def on_mount(self) -> None:
         self.push_screen(NameEntryScreen(), self._on_names_received)  # type: ignore[no-matching-overload]
 
-    def _on_names_received(self, config: tuple[PlayerInfo, PlayerInfo]) -> None:
+    def _on_names_received(self, config: tuple[Player, Player]) -> None:
         """Handle name-entry dismissal: reset session state and start the first game."""
         self._game_count = 0
         self.state = BoardState()
         player_a, player_b = config
         self._player_a_name = player_a.name
         self._player_b_name = player_b.name
-        self._auto_player_a = (
-            player_a.auto_type() if player_a.auto_type is not None else None
-        )
-        self._auto_player_b = (
-            player_b.auto_type() if player_b.auto_type is not None else None
-        )
+        self._strategy_a = player_a.strategy
+        self._strategy_b = player_b.strategy
         self.query_one("#status-bar", Label).update(self._player_a_name)
         self._update_cursor_highlight()
         self._maybe_schedule_auto_move()
 
-    def _player_name(self, player: Player) -> str:
-        """Return the display name for *player*."""
-        return self._player_a_name if player == PLAYER_A else self._player_b_name
+    def _side_name(self, side: Side) -> str:
+        """Return the display name for *side*."""
+        return self._player_a_name if side == Side.A else self._player_b_name
 
     def _maybe_schedule_auto_move(self) -> None:
-        """Schedule an auto-player move if the current player is an auto-player."""
+        """Schedule a Computer move if the current Side is played by a Strategy."""
         if self._auto_move_pending:
             return  # pragma: no cover — _fire_auto_move clears this before calling action_drop, which is the only caller
-        auto = (
-            self._auto_player_a
-            if self.state.current_player == PLAYER_A
-            else self._auto_player_b
+        strategy = (
+            self._strategy_a if self.state.current_side == Side.A else self._strategy_b
         )
-        if auto is not None:
+        if strategy is not None:
             self._auto_move_pending = True
             self._auto_move_timer = self.set_timer(
-                self.auto_move_delay, lambda a=auto: self._fire_auto_move(a)
+                self.auto_move_delay, lambda s=strategy: self._fire_auto_move(s)
             )
 
-    def _fire_auto_move(self, auto: AutoPlayer) -> None:
-        """Execute the auto-player's chosen move."""
+    def _fire_auto_move(self, strategy: Strategy) -> None:
+        """Execute the Strategy's chosen move."""
         self._auto_move_pending = False
-        self.action_drop(auto.choose_column(self.state))
+        self.action_drop(strategy.choose_column(self.state))
 
     def _highlight_winning_cells(self, winning_cells: list[CellPosition]) -> None:
         """Apply the winner CSS class to exactly the four winning BoardCell widgets."""
@@ -111,10 +105,10 @@ class Connect4App(App[None]):
                     cell.add_class("winner")
 
     def _update_last_played_highlight(self) -> None:
-        """Apply the last-played CSS class to the column label matching state.last_move."""
+        """Apply the last-played CSS class to the column label matching state.last_column."""
         labels = list(self.query(ColumnLabels).first().query(Label))
         for idx, label in enumerate(labels):
-            if self.state.last_move == idx:
+            if self.state.last_column == idx:
                 label.add_class("last-played")
             else:
                 label.remove_class("last-played")
@@ -130,12 +124,12 @@ class Connect4App(App[None]):
                 label.update(str(col_num))
 
     def action_drop(self, column: int) -> None:
-        """Drop the current player's token into *column*."""
+        """Drop the current Side's token into *column*."""
         if self._winner is not None or self._is_draw:
             return
         if self._auto_move_pending:
             return
-        last_player = self.state.current_player
+        last_side = self.state.current_side
         if (new_state := self.state.drop(column)) is None:
             return
         self.state = new_state
@@ -148,29 +142,29 @@ class Connect4App(App[None]):
                 )
         self._update_last_played_highlight()
         self._update_cursor_highlight()
-        if (winning_cells := check_winner(self.state.grid, last_player)) is not None:
-            self._winner = last_player
+        if (winning_cells := check_winner(self.state.grid, last_side)) is not None:
+            self._winner = last_side
             self._highlight_winning_cells(winning_cells)
             self.query_one("#status-bar", Label).update(
-                f"{self._player_name(last_player)} wins!"
+                f"{self._side_name(last_side)} wins!"
             )
         elif is_draw(self.state.grid):
             self._is_draw = True
             self.query_one("#status-bar", Label).update("Draw!")
         else:
             self.query_one("#status-bar", Label).update(
-                self._player_name(self.state.current_player)
+                self._side_name(self.state.current_side)
             )
             self._maybe_schedule_auto_move()
 
     def action_new_game(self) -> None:
-        """Reset board and start a fresh game, alternating the start player."""
+        """Reset board and start a fresh game, alternating the start Side."""
         if self._auto_move_timer is not None:
             self._auto_move_timer.stop()
             self._auto_move_timer = None
         self._game_count += 1
-        start_player = PLAYER_A if self._game_count % 2 == 0 else PLAYER_B
-        self.state = BoardState(current_player=start_player)
+        start_side = Side.A if self._game_count % 2 == 0 else Side.B
+        self.state = BoardState(current_side=start_side)
         self._winner = None
         self._is_draw = False
         self._auto_move_pending = False
@@ -181,7 +175,7 @@ class Connect4App(App[None]):
             cell.remove_class("winner")
         self._update_last_played_highlight()
         self._update_cursor_highlight()
-        self.query_one("#status-bar", Label).update(self._player_name(start_player))
+        self.query_one("#status-bar", Label).update(self._side_name(start_side))
         self._maybe_schedule_auto_move()
 
     def action_move_cursor_left(self) -> None:

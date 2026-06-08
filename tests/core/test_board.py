@@ -6,7 +6,7 @@ import pytest
 
 import connect4.core.board as board_module
 from connect4.core.board import COLUMNS, ROWS, BoardState
-from connect4.core.players import PLAYER_A, PLAYER_B
+from connect4.core.side import Side
 
 
 def test_grid_type_alias_is_importable() -> None:
@@ -17,9 +17,9 @@ def test_cell_position_type_alias_is_importable() -> None:
     assert hasattr(board_module, "CellPosition")
 
 
-def test_current_player_defaults_to_player_a() -> None:
+def test_current_side_defaults_to_player_a() -> None:
     state = BoardState()
-    assert state.current_player == PLAYER_A
+    assert state.current_side == Side.A
 
 
 def test_board_all_cells_none_on_creation() -> None:
@@ -42,7 +42,7 @@ def test_board_all_positions_addressable() -> None:
 def test_board_is_immutable() -> None:
     state = BoardState()
     with pytest.raises(dataclasses.FrozenInstanceError):
-        state.current_player = PLAYER_B  # type: ignore[misc]
+        state.current_side = Side.B  # type: ignore[misc]
 
 
 def test_drop_returns_new_board_state() -> None:
@@ -56,7 +56,7 @@ def test_drop_does_not_mutate_original_state() -> None:
     state = BoardState()
     state.drop(0)
     assert state.grid[5, 0] is None  # original grid dict unchanged
-    assert state.current_player == PLAYER_A
+    assert state.current_side == Side.A
 
 
 def test_drop_places_token_in_lowest_empty_row() -> None:
@@ -70,7 +70,7 @@ def test_drop_first_token_lands_at_row_5() -> None:
     state = BoardState()
     new_state = state.drop(3)
     assert new_state is not None
-    assert new_state.grid[5, 3] == PLAYER_A
+    assert new_state.grid[5, 3] == Side.A
 
 
 def test_drop_second_token_stacks_at_row_4() -> None:
@@ -79,7 +79,7 @@ def test_drop_second_token_stacks_at_row_4() -> None:
     assert state is not None
     state = state.drop(3)
     assert state is not None
-    assert state.grid[4, 3] == PLAYER_B
+    assert state.grid[4, 3] == Side.B
 
 
 def test_drop_full_column_returns_none() -> None:
@@ -103,65 +103,65 @@ def test_drop_full_column_original_state_unchanged() -> None:
     assert state.grid == state_before
 
 
-def test_drop_switches_current_player() -> None:
+def test_drop_switches_current_side() -> None:
     state = BoardState()
-    assert state.current_player == PLAYER_A
+    assert state.current_side == Side.A
     new_state = state.drop(0)
     assert new_state is not None
-    assert new_state.current_player == PLAYER_B
+    assert new_state.current_side == Side.B
 
 
-def test_drop_current_player_unchanged_on_original_after_rejected() -> None:
+def test_drop_current_side_unchanged_on_original_after_rejected() -> None:
     state = BoardState()
     for _ in range(6):
         result = state.drop(0)
         assert result is not None
         state = result
-    player_before = state.current_player
+    player_before = state.current_side
     result = state.drop(0)
     assert result is None
-    assert state.current_player == player_before
+    assert state.current_side == player_before
 
 
-def test_last_move_is_none_on_fresh_board() -> None:
+def test_last_column_is_none_on_fresh_board() -> None:
     state = BoardState()
-    assert state.last_move is None
+    assert state.last_column is None
 
 
-def test_last_move_equals_column_after_successful_drop() -> None:
+def test_last_column_equals_column_after_successful_drop() -> None:
     state = BoardState()
     new_state = state.drop(3)
     assert new_state is not None
-    assert new_state.last_move == 3
+    assert new_state.last_column == 3
 
 
-def test_last_move_unchanged_on_original_after_rejected_drop() -> None:
+def test_last_column_unchanged_on_original_after_rejected_drop() -> None:
     state = BoardState()
     for _ in range(6):
         result = state.drop(0)
         assert result is not None
         state = result
-    last_move_before = state.last_move
+    last_column_before = state.last_column
     result = state.drop(0)
     assert result is None
-    assert state.last_move == last_move_before
+    assert state.last_column == last_column_before
 
 
 def test_from_grid_constructs_board_with_given_player() -> None:
     grid = {(r, c): None for r in range(ROWS) for c in range(COLUMNS)}
-    state = BoardState.from_grid(grid, PLAYER_B, 3)
-    assert state.current_player == PLAYER_B
-    assert state.last_move == 3
+    state = BoardState.from_grid(grid, Side.B, 3)
+    assert state.current_side == Side.B
+    assert state.last_column == 3
 
 
 def test_from_grid_uses_provided_grid() -> None:
     grid = {(r, c): None for r in range(ROWS) for c in range(COLUMNS)}
-    grid[5, 0] = PLAYER_A
-    state = BoardState.from_grid(grid, PLAYER_B, 0)
-    assert state.grid[5, 0] == PLAYER_A
+    grid[5, 0] = Side.A
+    state = BoardState.from_grid(grid, Side.B, 0)
+    assert state.grid[5, 0] == Side.A
 
 
-def test_from_grid_with_none_last_move() -> None:
+def test_from_grid_with_none_last_column() -> None:
     grid = {(r, c): None for r in range(ROWS) for c in range(COLUMNS)}
-    state = BoardState.from_grid(grid, PLAYER_A, None)
-    assert state.last_move is None
+    state = BoardState.from_grid(grid, Side.A, None)
+    assert state.last_column is None
