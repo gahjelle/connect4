@@ -5,18 +5,18 @@ A terminal Connect 4 game playable against another person or the computer. This 
 ## Language
 
 **Side**:
-One of the two fixed identities in a game — `PLAYER_A` or `PLAYER_B`. A Side owns cells, takes turns, and can win. There are always exactly two, and they never change within or between games. (In code today this is the `Player` dataclass; the glossary name is "Side".)
-_Avoid_: Color, token color, team.
+One of the two fixed identities in a game — `Side.A` or `Side.B`. A Side owns cells, takes turns, and can win. There are always exactly two, and they never change within or between games. (Code today: the `Player` dataclass with a `name` string; target: a `Side` enum carrying no display text — see issue #2.)
+_Avoid_: Color, token color, team, `PLAYER_A`/`PLAYER_B` (the old dataclass-era spelling).
 
 **Player**:
-The participant occupying a Side for a session — either Human or Computer. A Player has a display name and, when a Computer, a Strategy. Players are configured once before the first game and persist across games in the session.
-_Avoid_: Participant, user, opponent (when you mean the configured occupant).
+The participant occupying a Side for a session — either Human or Computer. A Player has a display name and, when a Computer, a Strategy. Players are configured once before the first game and persist across games in the session. (Code today: the `PlayerInfo` dataclass in the shell; target: a `Player` dataclass in `core/player.py` holding a `name` and an optional `Strategy` instance — see issue #2.)
+_Avoid_: Participant, user, opponent (when you mean the configured occupant), `PlayerInfo`.
 
 **Human** / **Computer**:
 The two kinds of Player. A Human chooses columns through the UI; a Computer chooses them via a Strategy. "Human" is also the registry label for a Player with no Strategy.
 
 **Strategy**:
-The algorithm a Computer Player uses to choose a column — Random, Blocker, Mirror, or Minimax. Interchangeable; a Player has at most one. (In code today this is the `AutoPlayer` protocol and the `*Player` classes, e.g. `MinimaxPlayer`; the glossary name is "Strategy".)
+The algorithm a Computer Player uses to choose a column — Random, Blocker, Mirror, or Minimax. Interchangeable; a Player has at most one. Strategies carry no display label — the human-facing dropdown labels (e.g. "Computer (Random)") live in the shell. (Code today: the `AutoPlayer` protocol and the `*Player` classes in `core/auto_players/`; target: a `Strategy` protocol and `*Strategy` classes in `core/strategies/` — see issue #2.)
 _Avoid_: AutoPlayer, bot, AI, difficulty.
 
 ### Board
@@ -41,7 +41,7 @@ _Avoid_: Play (as a verb), place, insert, move (as a verb).
 The rule that a dropped Token falls to the lowest empty Cell in its Column.
 
 **Turn**:
-One Side dropping one Token. Turns alternate between the two Sides until a win or Draw. The Column of the most recent Turn drives the last-played highlight. (In code this Column is the `last_move` field — a misnomer, since it holds a Column index, not a move.)
+One Side dropping one Token. Turns alternate between the two Sides until a win or Draw. The Column of the most recent Turn drives the last-played highlight. (In code this Column is the `BoardState.last_move` field; target: `last_column`, since it holds a Column index, not a move — see issue #2.)
 _Avoid_: Move, ply, go.
 
 **Cursor**:
