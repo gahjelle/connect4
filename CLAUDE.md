@@ -111,7 +111,21 @@ Infer the type from the change description using the priority order above. If th
 **Finishing a change** (`/opsx-archive`):
 1. Run `/opsx-archive` on the branch (syncs specs, moves to archive).
 2. Commit the archive to the branch.
-3. Check out `main`: `git checkout main`
-4. Squash merge: `git merge --squash <type>/<name>`
-5. Commit with a message drafted from the proposal's **Why** and **What Changes** sections.
-6. Delete the branch: `git branch -D <type>/<name>` (squash merges are not recognised as merged by git, so `-D` is always required)
+3. Push the branch: `git push -u origin <type>/<name>`
+4. Open a PR with `gh pr create`, drafting the title and body from the proposal's **Why** and **What Changes** sections.
+5. Squash merge the PR on GitHub: `gh pr merge --squash --delete-branch`. This squashes on the remote and deletes both the remote and local branch.
+6. Return to `main` and sync: `git checkout main && git pull`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (`gahjelle/connect4`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Using the five default canonical triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
