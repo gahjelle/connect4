@@ -4,7 +4,7 @@ from textual.widgets import Label
 
 from connect4.app import BoardCell, ColumnLabels, Connect4App
 from connect4.core.board import COLUMNS
-from connect4.core.players import PLAYER_A, PLAYER_B
+from connect4.core.side import Side
 
 
 def _cursor_label_index(app: Connect4App) -> int:
@@ -109,9 +109,7 @@ async def test_enter_ignored_when_cursor_column_is_full() -> None:
     async with app.run_test() as pilot:
         await pilot.press("enter")
         # Fill column 2 directly (alternating players so no win)
-        for row, player in enumerate(
-            [PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]
-        ):
+        for row, player in enumerate([Side.A, Side.B, Side.A, Side.B, Side.A, Side.B]):
             app.state.grid[row, 2] = player
         app._cursor_col = 2
         cells_before = [c.owner for c in app.query(BoardCell)]
@@ -152,9 +150,7 @@ async def test_ignored_number_key_press_does_not_move_cursor() -> None:
     async with app.run_test() as pilot:
         await pilot.press("enter")
         # Fill column 0 (alternating, no win)
-        for row, player in enumerate(
-            [PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B, PLAYER_A, PLAYER_B]
-        ):
+        for row, player in enumerate([Side.A, Side.B, Side.A, Side.B, Side.A, Side.B]):
             app.state.grid[row, 0] = player
         app._cursor_col = COLUMNS // 2
         await pilot.press("1")  # column 0 is full — ignored

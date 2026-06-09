@@ -6,7 +6,7 @@ from textual.widget import Widget
 from textual.widgets import Label
 
 from connect4.core.board import COLUMNS, ROWS
-from connect4.core.players import PLAYER_A, PLAYER_B, Player
+from connect4.core.side import Side
 
 
 class BoardCell(Widget):
@@ -14,15 +14,15 @@ class BoardCell(Widget):
 
     def __init__(self) -> None:
         super().__init__()
-        self.owner: Player | None = None
+        self.owner: Side | None = None
 
-    def set_owner(self, owner: Player | None) -> None:
+    def set_owner(self, owner: Side | None) -> None:
         """Update the cell's owner and reflect it via CSS classes."""
         self.owner = owner
         self.remove_class("player-a", "player-b")
-        if owner == PLAYER_A:
+        if owner == Side.A:
             self.add_class("player-a")
-        elif owner == PLAYER_B:
+        elif owner == Side.B:
             self.add_class("player-b")
 
     def render(self) -> str:

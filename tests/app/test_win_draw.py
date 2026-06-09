@@ -4,7 +4,7 @@ from textual.widgets import Label
 
 from connect4.app import BoardCell, Connect4App
 from connect4.core.board import BoardState, COLUMNS, Grid, ROWS
-from connect4.core.players import PLAYER_A, PLAYER_B
+from connect4.core.side import Side
 
 
 def _draw_grid() -> Grid:
@@ -13,9 +13,9 @@ def _draw_grid() -> Grid:
     Pattern (r%2==0): A A A B B B A   (r%2==1): B B B A A A B
     """
     return {
-        (r, c): (PLAYER_B if (3 <= c <= 5) else PLAYER_A)
+        (r, c): (Side.B if (3 <= c <= 5) else Side.A)
         if r % 2 == 0
-        else (PLAYER_A if (3 <= c <= 5) else PLAYER_B)
+        else (Side.A if (3 <= c <= 5) else Side.B)
         for r in range(ROWS)
         for c in range(COLUMNS)
     }
@@ -64,10 +64,10 @@ async def test_status_bar_shows_draw_after_full_board() -> None:
     app = Connect4App()
     async with app.run_test() as pilot:
         await pilot.press("enter")
-        # Fill all cells except (0, 3) — that cell belongs to PLAYER_B in our pattern
+        # Fill all cells except (0, 3) — that cell belongs to Side.B in our pattern
         grid = _draw_grid()
         grid[0, 3] = None
-        app.state = BoardState.from_grid(grid, PLAYER_B, None)
+        app.state = BoardState.from_grid(grid, Side.B, None)
         cells = list(app.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):
@@ -90,7 +90,9 @@ async def test_winning_cells_carry_winner_class_after_win() -> None:
             if idx in winning_indices:
                 assert cell.has_class("winner"), f"cell {idx} should have .winner"
             else:
-                assert not cell.has_class("winner"), f"cell {idx} should NOT have .winner"
+                assert not cell.has_class("winner"), (
+                    f"cell {idx} should NOT have .winner"
+                )
 
 
 async def test_winner_class_cleared_after_new_game() -> None:
@@ -111,7 +113,7 @@ async def test_column_keys_ignored_after_draw() -> None:
         await pilot.press("enter")
         grid = _draw_grid()
         grid[0, 3] = None
-        app.state = BoardState.from_grid(grid, PLAYER_B, None)
+        app.state = BoardState.from_grid(grid, Side.B, None)
         cells = list(app.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):

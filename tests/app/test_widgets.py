@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from connect4.app import Board, BoardCell, ColumnLabels, Connect4App
-from connect4.core.players import PLAYER_A, PLAYER_B
+from connect4.core.side import Side
 from textual.widgets import Label
 
 
@@ -12,18 +12,18 @@ TCSS_PATH = (
 )
 
 
-def test_player_name_returns_player_a_name() -> None:
+def test_side_name_returns_player_a_name() -> None:
     app = Connect4App()
     app._player_a_name = "Alice"
     app._player_b_name = "Bob"
-    assert app._player_name(PLAYER_A) == "Alice"
+    assert app._side_name(Side.A) == "Alice"
 
 
-def test_player_name_returns_player_b_name() -> None:
+def test_side_name_returns_player_b_name() -> None:
     app = Connect4App()
     app._player_a_name = "Alice"
     app._player_b_name = "Bob"
-    assert app._player_name(PLAYER_B) == "Bob"
+    assert app._side_name(Side.B) == "Bob"
 
 
 def test_no_inline_default_css_on_app_classes() -> None:
@@ -61,19 +61,19 @@ def test_board_cell_is_empty_by_default() -> None:
 
 def test_board_cell_with_player_a_has_player_a_css_class() -> None:
     cell = BoardCell()
-    cell.set_owner(PLAYER_A)
+    cell.set_owner(Side.A)
     assert "player-a" in cell.classes
 
 
 def test_board_cell_with_player_b_has_player_b_css_class() -> None:
     cell = BoardCell()
-    cell.set_owner(PLAYER_B)
+    cell.set_owner(Side.B)
     assert "player-b" in cell.classes
 
 
 def test_board_cell_with_no_owner_has_no_player_css_class() -> None:
     cell = BoardCell()
-    cell.set_owner(PLAYER_A)
+    cell.set_owner(Side.A)
     cell.set_owner(None)
     assert "player-a" not in cell.classes
     assert "player-b" not in cell.classes

@@ -6,7 +6,7 @@ from textual.pilot import Pilot
 
 from connect4.app import BoardCell, Connect4App
 from connect4.core.board import BoardState, COLUMNS, ROWS
-from connect4.core.players import PLAYER_B
+from connect4.core.side import Side
 from tests.app.test_win_draw import _draw_grid
 
 
@@ -44,7 +44,7 @@ def test_app_draw_snapshot(snap_compare: Callable[..., bool]) -> None:
         assert isinstance(app, Connect4App)
         grid = _draw_grid()
         grid[0, 3] = None
-        app.state = BoardState.from_grid(grid, PLAYER_B, None)
+        app.state = BoardState.from_grid(grid, Side.B, None)
         cells = list(app.query(BoardCell))
         for row_idx in range(ROWS):
             for col_idx in range(COLUMNS):
