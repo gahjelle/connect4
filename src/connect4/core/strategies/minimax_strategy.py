@@ -5,9 +5,6 @@ from connect4.core.board import BoardState, COLUMNS, ROWS
 from connect4.core.game_logic import check_winner, is_draw
 from connect4.core.side import Side
 
-# Search depth — 5 half-moves ahead balances strength vs. response time
-_DEPTH = 5
-
 # Sentinel used as ±infinity for alpha-beta initialisation; larger than any reachable score
 _INF = 100_000
 
@@ -107,9 +104,12 @@ def _minimax(state: BoardState, depth: int, alpha: int, beta: int) -> int:
 class MinimaxStrategy:
     """Strategy using minimax search with alpha-beta pruning.
 
-    Searches *_DEPTH* half-moves ahead, evaluating positions with a window-based
+    Searches *depth* half-moves ahead, evaluating positions with a window-based
     heuristic. Columns are explored centre-outward to maximise alpha-beta pruning.
     """
+
+    def __init__(self, depth: int) -> None:
+        self._depth = depth
 
     def choose_column(self, state: BoardState) -> int:
         """Return the best column according to depth-limited minimax search."""
@@ -121,7 +121,7 @@ class MinimaxStrategy:
             child = state.drop(col)
             if child is None:
                 continue  # pragma: no cover — col is known valid (top cell is None)
-            score = -_minimax(child, _DEPTH - 1, -_INF, _INF)
+            score = -_minimax(child, self._depth - 1, -_INF, _INF)
             if score > best_score:
                 best_score = score
                 best_col = col
