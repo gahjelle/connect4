@@ -195,18 +195,33 @@ def test_mirror_strategy_satisfies_strategy_protocol() -> None:
 
 
 def test_minimax_strategy_satisfies_strategy_protocol() -> None:
-    assert isinstance(MinimaxStrategy(), Strategy)
+    assert isinstance(MinimaxStrategy(depth=5), Strategy)
+
+
+def test_minimax_strategy_depth_1_satisfies_strategy_protocol() -> None:
+    assert isinstance(MinimaxStrategy(depth=1), Strategy)
+
+
+def test_minimax_strategy_depth_1_wins_immediately() -> None:
+    """MinimaxStrategy(depth=1) (Side.B) has 3 in a row — must play the winning column."""
+    state = BoardState()
+    state.grid[5, 0] = Side.B
+    state.grid[5, 1] = Side.B
+    state.grid[5, 2] = Side.B
+    state = BoardState.from_grid(state.grid, Side.B, state.last_column)
+    col = MinimaxStrategy(depth=1).choose_column(state)
+    assert col == 3
 
 
 def test_minimax_strategy_returns_valid_column() -> None:
     state = BoardState()
-    col = MinimaxStrategy().choose_column(state)
+    col = MinimaxStrategy(depth=5).choose_column(state)
     assert col in valid_columns(state)
 
 
 def test_minimax_strategy_returns_int() -> None:
     state = BoardState()
-    col = MinimaxStrategy().choose_column(state)
+    col = MinimaxStrategy(depth=5).choose_column(state)
     assert isinstance(col, int)
 
 
@@ -217,7 +232,7 @@ def test_minimax_strategy_wins_immediately() -> None:
     state.grid[5, 1] = Side.B
     state.grid[5, 2] = Side.B
     state = BoardState.from_grid(state.grid, Side.B, state.last_column)
-    col = MinimaxStrategy().choose_column(state)
+    col = MinimaxStrategy(depth=5).choose_column(state)
     assert col == 3
 
 
@@ -228,7 +243,7 @@ def test_minimax_strategy_blocks_horizontal_threat() -> None:
     state.grid[5, 1] = Side.A
     state.grid[5, 2] = Side.A
     state = BoardState.from_grid(state.grid, Side.B, state.last_column)
-    col = MinimaxStrategy().choose_column(state)
+    col = MinimaxStrategy(depth=5).choose_column(state)
     assert col == 3
 
 
@@ -239,7 +254,7 @@ def test_minimax_strategy_blocks_vertical_threat() -> None:
     state.grid[4, 4] = Side.A
     state.grid[3, 4] = Side.A
     state = BoardState.from_grid(state.grid, Side.B, state.last_column)
-    col = MinimaxStrategy().choose_column(state)
+    col = MinimaxStrategy(depth=5).choose_column(state)
     assert col == 4
 
 
@@ -253,7 +268,7 @@ def test_minimax_strategy_does_not_mutate_state() -> None:
     grid_before = dict(state.grid)
     current_side_before = state.current_side
     last_column_before = state.last_column
-    MinimaxStrategy().choose_column(state)
+    MinimaxStrategy(depth=5).choose_column(state)
     assert state.grid == grid_before
     assert state.current_side == current_side_before
     assert state.last_column == last_column_before

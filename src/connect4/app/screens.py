@@ -1,5 +1,8 @@
 """Screens for the Connect 4 TUI."""
 
+from functools import partial
+from typing import Callable
+
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -21,13 +24,16 @@ from connect4.core.strategies import (
 # (the functional core carries no display text — see ADR 0002).
 DEFAULT_NAMES: dict[Side, str] = {Side.A: "Player A", Side.B: "Player B"}
 
-# Human-facing label → Strategy class to instantiate (None for a Human Player).
-STRATEGY_OPTIONS: dict[str, type[Strategy] | None] = {
+# Human-facing label → factory callable (None for a Human Player).
+STRATEGY_OPTIONS: dict[str, Callable[[], Strategy] | None] = {
     "Human": None,
     "Computer (Random)": RandomStrategy,
     "Computer (Blocker)": BlockerStrategy,
     "Computer (Mirror)": MirrorStrategy,
-    "Computer (Minimax)": MinimaxStrategy,
+    "Computer (Minimax Easy)": partial(MinimaxStrategy, depth=1),
+    "Computer (Minimax Medium)": partial(MinimaxStrategy, depth=3),
+    "Computer (Minimax Hard)": partial(MinimaxStrategy, depth=5),
+    "Computer (Minimax Expert)": partial(MinimaxStrategy, depth=7),
 }
 
 
@@ -96,8 +102,8 @@ class NameEntryScreen(Screen[tuple[Player, Player]]):
     def _build_player(self, name_id: str, select_id: str, fallback_name: str) -> Player:
         """Construct a Player from a name Input and a type Select, instantiating its Strategy."""
         name = self.query_one(name_id, Input).value.strip() or fallback_name
-        strategy_cls = STRATEGY_OPTIONS[str(self.query_one(select_id, Select).value)]
-        strategy = strategy_cls() if strategy_cls is not None else None
+        strategy_factory = STRATEGY_OPTIONS[str(self.query_one(select_id, Select).value)]
+        strategy = strategy_factory() if strategy_factory is not None else None
         return Player(name=name, strategy=strategy)
 
     def _confirm(self) -> None:
