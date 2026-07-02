@@ -3,7 +3,7 @@
 from textual.widgets import Label
 
 from connect4.app import Connect4App
-from connect4.core.player import Player
+from connect4.app.screens import PlayerConfig
 from connect4.core.strategies import RandomStrategy
 from connect4.core.side import Side
 
@@ -32,8 +32,8 @@ async def test_game_count_resets_on_name_reentry() -> None:
         await pilot.press("n")
         await pilot.press("n")
         assert app._game_count == 2
-        player_a = Player(name="Alice", strategy=None)
-        player_b = Player(name="Bob", strategy=None)
+        player_a = PlayerConfig(name="Alice", strategy=None, color="Red")
+        player_b = PlayerConfig(name="Bob", strategy=None, color="Yellow")
         app._on_names_received((player_a, player_b))
         assert app._game_count == 0
 
@@ -93,8 +93,8 @@ async def test_game_count_zero_after_name_reentry_and_player_a_starts() -> None:
         await pilot.press("enter")
         await pilot.press("n")  # game_count=1, Player B starts
         assert app._game_count == 1
-        player_a = Player(name="Player A", strategy=None)
-        player_b = Player(name="Player B", strategy=None)
+        player_a = PlayerConfig(name="Player A", strategy=None, color="Red")
+        player_b = PlayerConfig(name="Player B", strategy=None, color="Yellow")
         app._on_names_received((player_a, player_b))
         assert app._game_count == 0
         assert app.state.current_side == Side.A

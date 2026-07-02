@@ -73,12 +73,12 @@ async def test_new_game_after_win_allows_further_play() -> None:
         assert "Player A" in str(label.content)
 
 
-async def test_name_entry_screen_has_two_select_widgets() -> None:
+async def test_name_entry_screen_has_four_select_widgets() -> None:
     app = Connect4App()
     async with app.run_test() as pilot:
         await pilot.pause()
         selects = list(app.screen.query(Select))
-        assert len(selects) == 2
+        assert len(selects) == 4
 
 
 async def test_name_entry_selects_default_to_human() -> None:

@@ -46,11 +46,11 @@ BoardCell {
 }
 
 .player-a {
-    color: red;
+    color: $player-a-color;
 }
 
 .player-b {
-    color: cornflowerblue;
+    color: $player-b-color;
 }
 
 #game-area {

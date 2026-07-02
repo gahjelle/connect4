@@ -1,5 +1,6 @@
 """Screens for the Connect 4 TUI."""
 
+from dataclasses import dataclass
 from functools import partial
 from typing import Callable
 
@@ -20,6 +21,18 @@ from connect4.core.strategies import (
     Strategy,
 )
 
+@dataclass(frozen=True)
+class PlayerConfig:
+    """Shell-only bundle of name, strategy choice, and display color for one player."""
+
+    name: str
+    strategy: Strategy | None
+    color: str
+
+
+COLOR_OPTIONS: list[str] = ["Red", "Yellow", "Blue", "Green", "Orange", "Purple"]
+DEFAULT_COLORS: dict[Side, str] = {Side.A: "Red", Side.B: "Yellow"}
+
 # Default participant display names, by Side. Presentation lives in the shell
 # (the functional core carries no display text — see ADR 0002).
 DEFAULT_NAMES: dict[Side, str] = {Side.A: "Player A", Side.B: "Player B"}
@@ -37,7 +50,10 @@ STRATEGY_OPTIONS: dict[str, Callable[[], Strategy] | None] = {
 }
 
 
-class NameEntryScreen(Screen[tuple[Player, Player]]):
+_COLOR_SELECT_OPTIONS: list[tuple[str, str]] = [(c, c) for c in COLOR_OPTIONS]
+
+
+class NameEntryScreen(Screen[tuple[PlayerConfig, PlayerConfig]]):
     """Screen for entering player names and types before the game starts."""
 
     BINDINGS = [
@@ -58,10 +74,14 @@ class NameEntryScreen(Screen[tuple[Player, Player]]):
             yield Input(value=DEFAULT_NAMES[Side.A], id="name-a")
             yield Label("Player 1 type:")
             yield Select(self._SELECT_OPTIONS, value="Human", id="select-a")
+            yield Label("Player 1 color:")
+            yield Select(_COLOR_SELECT_OPTIONS, value=DEFAULT_COLORS[Side.A], id="color-a")
             yield Label("Player 2 name:")
             yield Input(value=DEFAULT_NAMES[Side.B], id="name-b")
             yield Label("Player 2 type:")
             yield Select(self._SELECT_OPTIONS, value="Human", id="select-b")
+            yield Label("Player 2 color:")
+            yield Select(_COLOR_SELECT_OPTIONS, value=DEFAULT_COLORS[Side.B], id="color-b")
             yield Button("Start Game", variant="primary", id="confirm-btn")
 
     def on_mount(self) -> None:
@@ -99,20 +119,23 @@ class NameEntryScreen(Screen[tuple[Player, Player]]):
             "#name-b", self._last_auto_name_b, str(event.value), DEFAULT_NAMES[Side.B]
         )
 
-    def _build_player(self, name_id: str, select_id: str, fallback_name: str) -> Player:
-        """Construct a Player from a name Input and a type Select, instantiating its Strategy."""
+    def _build_player_config(
+        self, name_id: str, select_id: str, color_id: str, fallback_name: str
+    ) -> PlayerConfig:
+        """Construct a PlayerConfig from name Input, type Select, and color Select."""
         name = self.query_one(name_id, Input).value.strip() or fallback_name
         strategy_factory = STRATEGY_OPTIONS[str(self.query_one(select_id, Select).value)]
         strategy = strategy_factory() if strategy_factory is not None else None
-        return Player(name=name, strategy=strategy)
+        color = str(self.query_one(color_id, Select).value)
+        return PlayerConfig(name=name, strategy=strategy, color=color)
 
     def _confirm(self) -> None:
-        self.dismiss(
-            (
-                self._build_player("#name-a", "#select-a", DEFAULT_NAMES[Side.A]),
-                self._build_player("#name-b", "#select-b", DEFAULT_NAMES[Side.B]),
-            )
-        )
+        config_a = self._build_player_config("#name-a", "#select-a", "#color-a", DEFAULT_NAMES[Side.A])
+        config_b = self._build_player_config("#name-b", "#select-b", "#color-b", DEFAULT_NAMES[Side.B])
+        if config_a.color == config_b.color:
+            self.notify("Players must have different colors", severity="error")
+            return
+        self.dismiss((config_a, config_b))
 
     def action_confirm(
         self,

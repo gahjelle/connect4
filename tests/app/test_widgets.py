@@ -42,10 +42,10 @@ def test_css_file_has_wide_board_cell() -> None:
     assert "width: 7;" in css
 
 
-def test_css_file_uses_red_and_lightblue_for_players() -> None:
+def test_css_file_uses_css_variables_for_player_colors() -> None:
     css = TCSS_PATH.read_text()
-    assert "color: red;" in css
-    assert "color: cornflowerblue;" in css
+    assert "$player-a-color" in css
+    assert "$player-b-color" in css
 
 
 def test_css_file_centers_screen_content() -> None:

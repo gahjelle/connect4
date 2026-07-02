@@ -11,7 +11,7 @@ from connect4.core.game_logic import check_winner, is_draw
 from connect4.core.player import Player
 from connect4.core.side import Side
 from connect4.core.strategies import Strategy
-from connect4.app.screens import DEFAULT_NAMES, NameEntryScreen
+from connect4.app.screens import DEFAULT_NAMES, NameEntryScreen, PlayerConfig
 from connect4.app.widgets import Board, BoardCell, ColumnLabels
 
 
@@ -36,6 +36,15 @@ class Connect4App(App[None]):
         Binding("7", "drop(6)", "Column 7", show=False),
     ]
 
+    _PALETTE_TO_CSS: dict[str, str] = {
+        "Red": "red",
+        "Yellow": "yellow",
+        "Blue": "blue",
+        "Green": "green",
+        "Orange": "orange",
+        "Purple": "purple",
+    }
+
     def __init__(self) -> None:
         super().__init__()
         self.state: BoardState = BoardState()
@@ -49,6 +58,16 @@ class Connect4App(App[None]):
         self._auto_move_pending: bool = False
         self._auto_move_timer: Timer | None = None
         self._cursor_col: int = COLUMNS // 2
+        self._color_a: str = "red"
+        self._color_b: str = "yellow"
+
+    def get_css_variables(self) -> dict[str, str]:
+        base = super().get_css_variables()
+        return {
+            **base,
+            "player-a-color": getattr(self, "_color_a", "red"),
+            "player-b-color": getattr(self, "_color_b", "yellow"),
+        }
 
     def compose(self) -> ComposeResult:
         with Vertical(id="game-area"):
@@ -59,7 +78,7 @@ class Connect4App(App[None]):
     def on_mount(self) -> None:
         self.push_screen(NameEntryScreen(), self._on_names_received)  # type: ignore[no-matching-overload]
 
-    def _on_names_received(self, config: tuple[Player, Player]) -> None:
+    def _on_names_received(self, config: tuple[PlayerConfig, PlayerConfig]) -> None:
         """Handle name-entry dismissal: reset session state and start the first game."""
         self._game_count = 0
         self.state = BoardState()
@@ -68,6 +87,9 @@ class Connect4App(App[None]):
         self._player_b_name = player_b.name
         self._strategy_a = player_a.strategy
         self._strategy_b = player_b.strategy
+        self._color_a = self._PALETTE_TO_CSS[player_a.color]
+        self._color_b = self._PALETTE_TO_CSS[player_b.color]
+        self.refresh_css()
         self.query_one("#status-bar", Label).update(self._player_a_name)
         self._update_cursor_highlight()
         self._maybe_schedule_auto_move()
